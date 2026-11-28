@@ -1,0 +1,39 @@
+cmake_minimum_required(VERSION 4.2)
+project(Scheme_Pro CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_library(UTILITY 
+        src/Exception.cpp
+        src/Frame.cpp
+)
+target_sources(UTILITY
+        PUBLIC
+        FILE_SET HEADERS 
+                BASE_DIRS include
+                FILES include/Frame.h
+                      include/Exception.h
+)
+add_library(SCHEME_LIB
+        src/Reader.cpp
+        src/Expander.cpp
+        src/Analyzer.cpp
+        src/Evaluator.cpp)
+target_sources(SCHEME_LIB
+        PUBLIC
+        FILE_SET HEADERS
+            BASE_DIRS include
+            FILES                 
+                include/Reader.h
+                include/Expander.h
+                include/Analyzer.h
+                include/Evaluator.h
+)
+target_link_libraries(SCHEME_LIB PUBLIC UTILITY)
+add_executable(SCHEME_INT
+        src/main.cpp
+)
+target_link_libraries(SCHEME_INT PRIVATE SCHEME_LIB)
+
+
