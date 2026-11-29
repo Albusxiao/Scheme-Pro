@@ -40,6 +40,17 @@ namespace {
               "Unexpected symbol value");
     }
 
+    void check_reader_error(const std::string& source)
+    {
+        bool threw = false;
+        try {
+            (void)read(source);
+        } catch (const std::exception&) {
+            threw = true;
+        }
+        check(threw, "Expected reader to reject malformed input: " + source);
+    }
+
     void check_abbreviation(const std::string& source, const std::string& name,
                             const std::string& expected_symbol)
     {
@@ -113,6 +124,32 @@ namespace {
         const auto commented = pair_value(read("(alpha ; ignored comment\n beta)"));
         check_symbol(commented.first, "alpha");
         check_symbol(pair_value(commented.second).first, "beta");
+
+        const auto improper = pair_value(read("(alpha beta . gamma)"));
+        check_symbol(improper.first, "alpha");
+        const auto improper_tail = pair_value(improper.second);
+        check_symbol(improper_tail.first, "beta");
+        check_symbol(improper_tail.second, "gamma");
+
+        const auto dotted_nested = pair_value(read("(alpha . (beta . gamma))"));
+        check_symbol(dotted_nested.first, "alpha");
+        const auto nested_tail = pair_value(dotted_nested.second);
+        check_symbol(nested_tail.first, "beta");
+        check_symbol(nested_tail.second, "gamma");
+
+        const auto dotted_symbol = pair_value(read("(alpha.beta)"));
+        check_symbol(dotted_symbol.first, "alpha.beta");
+
+        std::ostringstream printed;
+        read("(alpha beta . gamma)").base->write(printed);
+        check(printed.str() == "(alpha beta . gamma)",
+              "Improper list should print with a dotted tail");
+
+        check_reader_error("(. alpha)");
+        check_reader_error("(alpha .)");
+        check_reader_error("(alpha . beta gamma)");
+        check_reader_error("(alpha . beta . gamma)");
+        check_reader_error("(.alpha)");
     }
 
     void test_quote_abbreviations()
