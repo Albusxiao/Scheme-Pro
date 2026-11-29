@@ -345,13 +345,13 @@ namespace Reader
     }
 
     template<>
-    void ListDatum::write(std::ostream& out) const
+    void PairDatum::write(std::ostream& out) const
     {
         out << "(";
-        Datum current = Datum(new ListDatum(value));
+        Datum current = Datum(new PairDatum(value));
         while (current.base->getType() == Datum_Type::D_list)
         {
-            auto listDatum = std::static_pointer_cast<ListDatum>(current.base);
+            auto listDatum = std::static_pointer_cast<PairDatum>(current.base);
             listDatum->value.first.base->write(out);
             current = listDatum->value.second;
             if (current.base->getType() == Datum_Type::D_list)
@@ -505,7 +505,7 @@ namespace Reader
             }
             Datum result = tail;
             for (auto it : elements| std::ranges::views::reverse) {
-                result = Datum(new ListDatum({*it, result}));
+                result = Datum(new PairDatum({*it, result}));
             }
             return result;
         }
@@ -513,8 +513,8 @@ namespace Reader
         Datum read_abbreviation(CharStream& cs, const std::string& name)
         {
             Datum operand = read_datum(cs);
-            Datum tail(new ListDatum({operand, Datum(new NilDatum())}));
-            return {new ListDatum({Datum(new SymbolDatum(name)), tail})};
+            Datum tail(new PairDatum({operand, Datum(new NilDatum())}));
+            return {new PairDatum({Datum(new SymbolDatum(name)), tail})};
         }
     }
 

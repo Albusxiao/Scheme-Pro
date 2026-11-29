@@ -30,7 +30,7 @@ namespace {
     std::pair<Datum, Datum> pair_value(const Datum& datum)
     {
         check(datum.base->getType() == Datum_Type::D_list, "Expected a list pair");
-        return std::static_pointer_cast<ListDatum>(datum.base)->value;
+        return std::static_pointer_cast<PairDatum>(datum.base)->value;
     }
 
     void check_symbol(const Datum& datum, const std::string& expected)

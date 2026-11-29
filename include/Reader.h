@@ -42,7 +42,8 @@ namespace Reader
     enum class Datum_Type
     {
         D_Boolean,
-        D_Number,
+        D_Integer,
+        D_Rational,
         D_character,
         D_string,
         D_symbol,
@@ -77,10 +78,11 @@ namespace Reader
     using CharacterDatum = DatumTemplate<char,Datum_Type::D_character>;
     using StringDatum = DatumTemplate<std::string,Datum_Type::D_string>;
     using SymbolDatum = DatumTemplate<std::string,Datum_Type::D_symbol>;
-    using IntegerDatum = DatumTemplate<int,Datum_Type::D_Number>;
+    using IntegerDatum = DatumTemplate<int,Datum_Type::D_Integer>;
     // using InexactNumberDatum = DatumTemplate<double,Datum_Type::D_Number>;
-    using RationalNumberDatum = DatumTemplate<std::pair<int,int>,Datum_Type::D_Number>;
-    using ListDatum = DatumTemplate<std::pair<Datum,Datum>,Datum_Type::D_list>;
+    using RationalNumberDatum = DatumTemplate<std::pair<int,int>,Datum_Type::D_Rational>;
+    using PairDatum = DatumTemplate<std::pair<Datum,Datum>,Datum_Type::D_list>;
+
     using VectorDatum = DatumTemplate<std::vector<Datum>,Datum_Type::D_vector>;
 
     struct NilDatum:DatumBase    {
@@ -91,7 +93,7 @@ namespace Reader
     class CharStream {
     public:
         explicit CharStream(std::istream&);
-        int peek() const;
+        [[nodiscard]]int peek() const;
         int get();
     private:
         std::istream& in_;
