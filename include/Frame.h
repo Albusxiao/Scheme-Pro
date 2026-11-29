@@ -1,23 +1,37 @@
-//
-// Created by Albus on 2026/9/18.
-//
-
 #ifndef SCHEME_PRO_FRAME_H
 #define SCHEME_PRO_FRAME_H
-/**
- * @brief The Frame class represents the frame structure in a Scheme interpreter.
- * Frames are used to store variable bindings and manage the environment during evaluation.
- */
-#include<memory>
-#include<unordered_map>
-#include<vector>
-namespace Frame{
-    class CompileEnv
-    {
+
+#include "Datum.h"
+
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+namespace Frame {
+    struct CompileEnv {
         CompileEnv* parent;
-        std::vector< std::string > local_vars;
-        CompileEnv(CompileEnv*,const std::vector<std::string>&);
-        std::pair<int, int> resolve(const std::string&) ;
+        std::vector<std::string> local_vars;
+        std::unordered_map<std::string, std::string> introduced_aliases;
+
+        CompileEnv();
+        CompileEnv(CompileEnv*, const std::vector<std::string>&);
+        std::pair<int, int> resolve(const std::string&) const;
+        std::pair<int, int> add(const std::string&);
+        void remove_last();
+        bool is_global() const;
+        void add_alias(const std::string&, const std::string&);
     };
-};
-#endif //SCHEME_PRO_FRAME_H
+
+    struct Env : std::enable_shared_from_this<Env> {
+        std::shared_ptr<Env> parent;
+        std::vector<Datum_Utility::Datum> local_vars;
+
+        explicit Env(std::shared_ptr<Env> = {});
+        Datum_Utility::Datum get(int depth, int index) const;
+        void set(int depth, int index, Datum_Utility::Datum);
+        void add(Datum_Utility::Datum);
+    };
+}
+
+#endif

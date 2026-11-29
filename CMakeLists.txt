@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 4.2)
 project(Scheme_Pro CXX)
+enable_testing()
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -41,4 +42,19 @@ add_executable(SCHEME_TEST
         test/test_reader.cpp
 )
 target_link_libraries(SCHEME_TEST PRIVATE SCHEME_LIB)
-
+add_test(NAME reader COMMAND SCHEME_TEST)
+add_executable(test_analyzer
+        test/test_analyzer.cpp
+)
+target_link_libraries(test_analyzer PRIVATE SCHEME_LIB)
+add_test(NAME analyzer COMMAND test_analyzer)
+add_executable(test_Expander
+        test/test_Expander.cpp
+)
+target_link_libraries(test_Expander PRIVATE SCHEME_LIB)
+add_test(NAME expander COMMAND test_Expander)
+add_executable(test_evaluator
+        test/test_evaluator.cpp
+)
+target_link_libraries(test_evaluator PRIVATE SCHEME_LIB)
+add_test(NAME evaluator COMMAND test_evaluator)

@@ -1,4 +1,39 @@
-//
-// Created by Albus on 2026/9/18.
-//
+#include "Analyzer.h"
+#include "Evaluator.h"
+#include "Expander.h"
+#include "Reader.h"
 
+#include <iostream>
+#include <string>
+
+int main()
+{
+    Frame::CompileEnv compile_environment;
+    auto runtime_environment = Evaluator::make_global_environment(compile_environment);
+    Expander::Expander expander;
+    Reader::CharStream input(std::cin);
+
+    while (input.peek() != -1) {
+        std::cout << "scheme> " << std::flush;
+        try {
+            const auto source = Reader::read_datum(input);
+            auto expanded = expander.expand_top_level(source);
+            if (!expanded) continue;
+
+            expander.register_aliases(compile_environment);
+            const auto expression = Analyzer::analyze(*expanded, compile_environment);
+            const auto result = expression->eval(*runtime_environment);
+            if (result.getType() != Datum_Utility::Datum_Type::D_Void) {
+                result.base->write(std::cout);
+                std::cout << '\n';
+            }
+        } catch (const std::exception& error) {
+            if (input.peek() == -1 &&
+                std::string(error.what()) == "unexpected end of input")
+                break;
+            std::cerr << "Error: " << error.what() << '\n';
+            while (input.peek() != -1 && input.get() != '\n') {}
+        }
+    }
+    return 0;
+}

@@ -34,6 +34,7 @@ namespace Lexer
     bool validSymbol(const std::string& symbol)
     {
         if (symbol.empty())return false;
+        if (symbol == "...")return true;
         if (CharSets::is_peculiar_identifier(symbol[0]))
         {
             if (symbol.length() == 1)return true;
@@ -375,9 +376,8 @@ namespace Reader
             }
             throw Invalid_Token("Invalid boolean or character literal");
         }
-        Datum read_atom(CharStream &cs)
+        Datum read_atom(CharStream &cs, std::string token = {})
         {
-            std::string token;
             int c = cs.peek();
             while (c != -1 && !CharSets::is_delimiter(static_cast<char>(c))) {
                 token += static_cast<char>(cs.get());
@@ -405,7 +405,7 @@ namespace Reader
         Datum read_list(CharStream &cs)
         {
             std::vector<Datum> elements;
-            Datum tail(new NilDatum());
+            Datum tail(NilAccessor::nil_datum());
             while (true) {
                 skip_ignored(cs);
                 int c = cs.peek();
@@ -416,7 +416,8 @@ namespace Reader
                     cs.get();
                     if (cs.peek() != -1 &&
                         !CharSets::is_delimiter(static_cast<char>(cs.peek()))) {
-                        throw Reading_Error("dot must be a separate token in list");
+                        elements.push_back(read_atom(cs, "."));
+                        continue;
                     }
                     if (elements.empty()) {
                         throw Reading_Error("improper list must have an element before dot");
@@ -447,7 +448,7 @@ namespace Reader
         Datum read_abbreviation(CharStream& cs, const std::string& name)
         {
             Datum operand = read_datum(cs);
-            Datum tail(new PairDatum({operand, Datum(new NilDatum())}));
+            Datum tail(new PairDatum({operand, Datum(NilAccessor::nil_datum())}));
             return {new PairDatum({Datum(new SymbolDatum(name)), tail})};
         }
     }

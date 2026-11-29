@@ -29,13 +29,13 @@ namespace {
 
     std::pair<Datum, Datum> pair_value(const Datum& datum)
     {
-        check(datum.base->getType() == Datum_Type::D_list, "Expected a list pair");
+        check(datum.base->getType() == Datum_Type::D_Pair, "Expected a list pair");
         return std::static_pointer_cast<PairDatum>(datum.base)->value;
     }
 
     void check_symbol(const Datum& datum, const std::string& expected)
     {
-        check(datum.base->getType() == Datum_Type::D_symbol, "Expected a symbol");
+        check(datum.base->getType() == Datum_Type::D_Symbol, "Expected a symbol");
         check(std::static_pointer_cast<SymbolDatum>(datum.base)->value == expected,
               "Unexpected symbol value");
     }
@@ -95,12 +95,12 @@ namespace {
 
     void test_strings_and_characters()
     {
-        check(datum_value<StringDatum>(read("\"hello\""), Datum_Type::D_string) == "hello",
+        check(datum_value<StringDatum>(read("\"hello\""), Datum_Type::D_String) == "hello",
               "String contents should be preserved");
-        check(datum_value<StringDatum>(read("\"line\\n\\t\\\\\\\"\""), Datum_Type::D_string) ==
+        check(datum_value<StringDatum>(read("\"line\\n\\t\\\\\\\"\""), Datum_Type::D_String) ==
                   "line\n\t\\\"",
               "String escapes should be decoded");
-        check(datum_value<CharacterDatum>(read("#\\x"), Datum_Type::D_character) == 'x',
+        check(datum_value<CharacterDatum>(read("#\\x"), Datum_Type::D_Character) == 'x',
               "Character literal should be read");
     }
 
@@ -168,6 +168,13 @@ namespace {
         check(quoted_body.second.base->getType() == Datum_Type::D_NIL,
               "Quoted list should be the sole quote operand");
     }
+
+    void test_syntax_rules_ellipsis()
+    {
+        check_symbol(read("..."), "...");
+        const auto pattern = pair_value(read("(name ...)"));
+        check_symbol(pair_value(pattern.second).first, "...");
+    }
 }
 
 int main()
@@ -178,6 +185,7 @@ int main()
         test_strings_and_characters();
         test_lists();
         test_quote_abbreviations();
+        test_syntax_rules_ellipsis();
     } catch (const std::exception& error) {
         std::cerr << "Reader test failed: " << error.what() << '\n';
         return 1;

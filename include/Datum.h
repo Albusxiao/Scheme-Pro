@@ -15,12 +15,15 @@ namespace Datum_Utility
         D_Boolean,
         D_Integer,
         D_Rational,
-        D_character,
-        D_string,
-        D_symbol,
-        D_list,
+        D_Character,
+        D_String,
+        D_Symbol,
+        D_Pair,
         D_NIL,
-        D_vector,
+        // D_vector,
+        D_Primitive,
+        D_Closure,
+        D_Void,
     };
     class DatumBase{
     public:
@@ -35,9 +38,11 @@ namespace Datum_Utility
     public:
         std::shared_ptr<DatumBase> base;
         Datum(DatumBase *);
+        explicit Datum(std::shared_ptr<DatumBase>);
         Datum* operator->();
         Datum& operator*();
         Datum* get();
+        [[nodiscard]]Datum_Type getType() const;
     };
     template<typename T,Datum_Type D>
     struct DatumTemplate:DatumBase{
@@ -46,19 +51,43 @@ namespace Datum_Utility
         void write(std::ostream&) const override;
     };
     using BooleanDatum = DatumTemplate<bool,Datum_Type::D_Boolean>;
-    using CharacterDatum = DatumTemplate<char,Datum_Type::D_character>;
-    using StringDatum = DatumTemplate<std::string,Datum_Type::D_string>;
-    using SymbolDatum = DatumTemplate<std::string,Datum_Type::D_symbol>;
+    using CharacterDatum = DatumTemplate<char,Datum_Type::D_Character>;
+    using StringDatum = DatumTemplate<std::string,Datum_Type::D_String>;
+    using SymbolDatum = DatumTemplate<std::string,Datum_Type::D_Symbol>;
     using IntegerDatum = DatumTemplate<int,Datum_Type::D_Integer>;
     // using InexactNumberDatum = DatumTemplate<double,Datum_Type::D_Number>;
     using RationalNumberDatum = DatumTemplate<std::pair<int,int>,Datum_Type::D_Rational>;
-    using PairDatum = DatumTemplate<std::pair<Datum,Datum>,Datum_Type::D_list>;
+    using PairDatum = DatumTemplate<std::pair<Datum,Datum>,Datum_Type::D_Pair>;
 
-    using VectorDatum = DatumTemplate<std::vector<Datum>,Datum_Type::D_vector>;
+    struct VoidDatum:DatumBase
+    {
+        VoidDatum():DatumBase(Datum_Type::D_Void){};
+        void write(std::ostream&) const override;
+    };
+    // using VectorDatum = DatumTemplate<std::vector<Datum>,Datum_Type::D_vector>;
 
-    struct NilDatum:DatumBase    {
-        NilDatum():DatumBase(Datum_Type::D_NIL){};
+    struct NilDatum : DatumBase {
+        NilDatum(const NilDatum&) = delete;
+        NilDatum& operator=(const NilDatum&) = delete;
+
         void write(std::ostream& out) const override;
+
+    private:
+        NilDatum() : DatumBase(Datum_Type::D_NIL) {}
+        friend struct NilAccessor;
+    };
+
+    struct NilAccessor {
+        static const Datum& nil_datum() {
+            static const Datum the_nil = [] {
+                static const NilDatum the_obj;
+                return Datum(std::shared_ptr<DatumBase>(
+                    const_cast<DatumBase*>(static_cast<const DatumBase*>(&the_obj)),
+                    [](DatumBase*) {}
+                ));
+            }();
+            return the_nil;
+        }
     };
 }
 #endif //SCHEME_PRO_DATUM_H
