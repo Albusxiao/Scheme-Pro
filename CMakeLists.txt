@@ -7,6 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_library(UTILITY 
         src/Exception.cpp
         src/Frame.cpp
+        src/Datum.cpp
 )
 target_sources(UTILITY
         PUBLIC
@@ -14,6 +15,7 @@ target_sources(UTILITY
                 BASE_DIRS include
                 FILES include/Frame.h
                       include/Exception.h
+                        include/Datum.h
 )
 add_library(SCHEME_LIB
         src/Reader.cpp
