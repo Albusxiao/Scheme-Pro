@@ -4,17 +4,14 @@
 
 #ifndef SCHEME_PRO_READER_H
 #define SCHEME_PRO_READER_H
-#include <memory>
+#include <iostream>
+#include <optional>
 #include <string>
-#include <vector>
+#include <utility>
 #include <variant>
-#include <ranges>
 
-#include "Reader.h"
+#include "Datum.h"
 
-namespace Reader{
-    class DatumBase;
-    class Datum;}
 namespace Lexer{
     struct CharSets{
     public:
@@ -40,7 +37,7 @@ namespace Lexer{
 namespace Reader
 {
 
-
+    using namespace Datum_Utility;
     class CharStream {
     public:
         explicit CharStream(std::istream&);

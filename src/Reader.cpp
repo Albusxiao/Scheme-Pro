@@ -1,12 +1,15 @@
 #include "Reader.h"
+#include "Datum.h"
 #include "Exception.h"
 #include <cctype>
 #include <numeric>
 #include <iostream>
+#include <ranges>
 #include <string_view>
+
 namespace Lexer
 {
-    using namespace scheme_exception;
+    using namespace SchemeException;
     namespace
     {
         bool is_ascii_alpha(char ch)
@@ -284,9 +287,9 @@ namespace Lexer
 }
 namespace Reader
 {
-    using namespace scheme_exception;
+    using namespace SchemeException;
     using namespace Lexer;
-
+    using namespace Datum_Utility;
 
     CharStream::CharStream(std::istream& input):in_(input){}
     int CharStream::peek() const
@@ -303,6 +306,7 @@ namespace Reader
 
     namespace
     {
+        using namespace Datum_Utility;
         void skip_ignored(CharStream& cs)
         {
             while (true)

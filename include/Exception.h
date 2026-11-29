@@ -6,8 +6,8 @@
 #define SCHEME_PRO_EXCEPTION_H
 #include <optional>
 #include <stdexcept>
-#include<string>
-namespace scheme_exception
+#include <string>
+namespace SchemeException
 {
     enum class Position
     {

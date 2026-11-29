@@ -3,7 +3,7 @@
 //
 #include "Exception.h"
 
-namespace scheme_exception
+namespace SchemeException
 {
     Reader_Error::Reader_Error(const std::string& msg, std::optional<Position> pos):std::runtime_error(msg),position(pos){}
     Fatal_Error::Fatal_Error(const std::string& msg, std::optional<Position> pos)
