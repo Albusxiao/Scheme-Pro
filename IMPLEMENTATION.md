@@ -16,7 +16,7 @@ parameter lists; top-level procedure-definition shorthand is also supported.
 
 `Expander` accepts top-level `define-syntax` declarations during the leading
 definition section. Definitions use `syntax-rules` literal lists, pattern/template
-variables, and ellipses. Template-introduced identifiers get per-expansion names;
+variables, and nested ellipses. Template-introduced identifiers get per-expansion names;
 free introduced references resolve through the macro's global definition
 environment, preventing capture by use-site locals. The derived `cond`, `let`, and
 `letrec` forms are installed as syntax rules. `Evaluator` implements lexical
@@ -56,7 +56,7 @@ interpreter.
   evaluable AST nodes, lexical-scope handling, validation for core forms, and
   procedure-call/lambda analysis.
 - `Expander.h` / `Expander.cpp`: implements leading top-level `define-syntax`,
-  `syntax-rules` matching/substitution, fresh introduced identifiers, and the
+  nested `syntax-rules` matching/substitution, fresh introduced identifiers, and the
   `cond`, `let`, and `letrec` rules.
 - `Evaluator.h` / `Evaluator.cpp`: adds primitive and closure procedures, lexical
   calls, captured environments, core numeric/list/output primitives, and the

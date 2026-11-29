@@ -93,6 +93,47 @@ namespace {
         }
         check(rejected, "define-syntax must be rejected after the definition section");
     }
+
+    void test_nested_ellipsis()
+    {
+        Expander::Expander expander;
+        const auto definition = read(
+            "(define-syntax rows (syntax-rules () "
+            "((rows ((item ...) ...)) (list (list item ...) ...))))");
+        check(!expander.expand_top_level(definition),
+              "Nested ellipsis macro definition must be accepted");
+
+        const auto expanded = expander.expand_top_level(
+            read("(rows ((1 2) (3 4 5)))"));
+        check(expanded.has_value(), "Nested ellipsis invocation must expand");
+
+        Frame::CompileEnv compile_environment;
+        auto environment = Evaluator::make_global_environment(compile_environment);
+        expander.register_aliases(compile_environment);
+        const auto result =
+            Analyzer::analyze(*expanded, compile_environment).get()->eval(*environment);
+        check(result.getType() == Datum_Type::D_Pair,
+              "Nested ellipsis result must be a list of rows");
+        const auto rows = std::static_pointer_cast<PairDatum>(result.base)->value;
+        const auto integers = [](Datum list) {
+            std::vector<int> values;
+            while (list.getType() == Datum_Type::D_Pair) {
+                const auto pair = std::static_pointer_cast<PairDatum>(list.base);
+                check(pair->value.first.getType() == Datum_Type::D_Integer,
+                      "Expanded row must contain integers");
+                values.push_back(
+                    std::static_pointer_cast<IntegerDatum>(pair->value.first.base)->value);
+                list = pair->value.second;
+            }
+            check(list.getType() == Datum_Type::D_NIL, "Expanded row must be a proper list");
+            return values;
+        };
+        check(integers(rows.first) == std::vector<int>({1, 2}) &&
+                  rows.second.getType() == Datum_Type::D_Pair &&
+                  integers(std::static_pointer_cast<PairDatum>(rows.second.base)->value.first) ==
+                      std::vector<int>({3, 4, 5}),
+              "Nested ellipses must preserve each repeated row");
+    }
 }
 
 int main()
@@ -100,6 +141,7 @@ int main()
     try {
         test_derived_rules_and_hygiene();
         test_macro_definition_position();
+        test_nested_ellipsis();
     } catch (const std::exception& error) {
         std::cerr << "Expander test failed: " << error.what() << '\n';
         return 1;

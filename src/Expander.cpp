@@ -4,6 +4,8 @@
 #include "Reader.h"
 
 #include <algorithm>
+#include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -85,9 +87,14 @@ namespace {
         }
     }
 
+    struct CapturedValue {
+        std::vector<size_t> path;
+        Datum value;
+    };
+
     struct Capture {
-        bool repeated = false;
-        std::vector<Datum> values;
+        std::vector<CapturedValue> values;
+        std::map<std::vector<size_t>, size_t> repetition_counts;
     };
     using Captures = std::unordered_map<std::string, Capture>;
 
@@ -102,35 +109,39 @@ namespace {
         std::vector<Rule> rules;
     };
 
-    bool match_pattern(const Datum&, const Datum&, const SyntaxRules&, Captures&, bool);
+    bool match_pattern(const Datum&, const Datum&, const SyntaxRules&, Captures&,
+                       const std::vector<size_t>&);
 
     void initialize_repeated_variables(const Datum& pattern, const SyntaxRules& syntax,
-                                       Captures& captures)
+                                       Captures& captures,
+                                       const std::vector<size_t>& path,
+                                       size_t repetitions)
     {
         if (pattern.getType() == Datum_Type::D_Symbol) {
             const auto& name = std::static_pointer_cast<SymbolDatum>(pattern.base)->value;
             if (name != "_" && name != "..." && name != syntax.name &&
-                !syntax.literals.contains(name))
-                captures.try_emplace(name, Capture{true, {}});
+                !syntax.literals.contains(name)) {
+                captures[name].repetition_counts.insert_or_assign(path, repetitions);
+            }
             return;
         }
         if (pattern.getType() != Datum_Type::D_Pair) return;
         const auto parts = split_list(pattern);
         for (const auto& item : parts.elements)
-            initialize_repeated_variables(item, syntax, captures);
-        initialize_repeated_variables(parts.tail, syntax, captures);
+            initialize_repeated_variables(item, syntax, captures, path, repetitions);
+        initialize_repeated_variables(parts.tail, syntax, captures, path, repetitions);
     }
 
     bool match_sequence_from(const DatumList& pattern, const DatumList& input,
                              const SyntaxRules& syntax, Captures& captures,
-                             bool enclosing_repeated, size_t pattern_index,
-                             size_t input_index)
+                                 const std::vector<size_t>& path,
+                                 size_t pattern_index, size_t input_index)
     {
         if (pattern_index == pattern.elements.size()) {
             if (input_index != input.elements.size()) return false;
             if (pattern.tail.getType() != Datum_Type::D_NIL)
                 return match_pattern(pattern.tail, input.tail, syntax, captures,
-                                     enclosing_repeated);
+                                     path);
             return input.tail.getType() == Datum_Type::D_NIL;
         }
 
@@ -140,11 +151,10 @@ namespace {
             if (input_index >= input.elements.size() ||
                 !match_pattern(pattern.elements[pattern_index],
                                input.elements[input_index], syntax, captures,
-                               enclosing_repeated))
+                               path))
                 return false;
             return match_sequence_from(pattern, input, syntax, captures,
-                                       enclosing_repeated, pattern_index + 1,
-                                       input_index + 1);
+                                       path, pattern_index + 1, input_index + 1);
         }
 
         size_t minimum_suffix = 0;
@@ -164,18 +174,20 @@ namespace {
             const size_t repetitions = count - 1;
             Captures trial = captures;
             initialize_repeated_variables(pattern.elements[pattern_index],
-                                          syntax, trial);
+                                          syntax, trial, path, repetitions);
             bool matched = true;
             for (size_t offset = 0; offset < repetitions; ++offset) {
+                auto repeated_path = path;
+                repeated_path.push_back(offset);
                 if (!match_pattern(pattern.elements[pattern_index],
                                    input.elements[input_index + offset], syntax,
-                                   trial, true)) {
+                                   trial, repeated_path)) {
                     matched = false;
                     break;
                 }
             }
             if (matched && match_sequence_from(
-                    pattern, input, syntax, trial, enclosing_repeated,
+                    pattern, input, syntax, trial, path,
                     pattern_index + 2, input_index + repetitions)) {
                 captures = std::move(trial);
                 return true;
@@ -186,14 +198,15 @@ namespace {
 
     bool match_sequence(const DatumList& pattern, const DatumList& input,
                        const SyntaxRules& syntax, Captures& captures,
-                       bool enclosing_repeated)
+                       const std::vector<size_t>& path)
     {
         return match_sequence_from(pattern, input, syntax, captures,
-                                   enclosing_repeated, 0, 0);
+                                   path, 0, 0);
     }
 
     bool match_pattern(const Datum& pattern, const Datum& input,
-                       const SyntaxRules& syntax, Captures& captures, bool repeated)
+                       const SyntaxRules& syntax, Captures& captures,
+                       const std::vector<size_t>& path)
     {
         if (pattern.getType() == Datum_Type::D_Symbol) {
             const auto name = std::static_pointer_cast<SymbolDatum>(pattern.base)->value;
@@ -202,28 +215,21 @@ namespace {
             if (syntax.literals.contains(name) || name == syntax.name)
                 return is_symbol(input, name);
 
-            auto found = captures.find(name);
-            if (found == captures.end()) {
-                Capture capture;
-                capture.repeated = repeated;
-                capture.values.push_back(input);
-                captures.emplace(name, std::move(capture));
-                return true;
-            }
-            if (found->second.repeated != repeated) return false;
-            if (repeated) {
-                found->second.values.push_back(input);
-                return true;
-            }
-            return found->second.values.size() == 1 &&
-                datum_equal(found->second.values.front(), input);
+            auto& capture = captures[name];
+            const auto found = std::find_if(
+                capture.values.begin(), capture.values.end(),
+                [&path](const CapturedValue& value) { return value.path == path; });
+            if (found != capture.values.end())
+                return datum_equal(found->value, input);
+            capture.values.push_back({path, input});
+            return true;
         }
 
         if (pattern.getType() != Datum_Type::D_Pair)
             return datum_equal(pattern, input);
         if (input.getType() != Datum_Type::D_Pair) return false;
         return match_sequence(split_list(pattern), split_list(input), syntax, captures,
-                              repeated);
+                              path);
     }
 
     void collect_captured_variables(const Datum& value, const Captures& captures,
@@ -241,23 +247,35 @@ namespace {
         collect_captured_variables(parts.tail, captures, result);
     }
 
-    Datum substitute(const Datum&, const Captures&, std::optional<size_t>,
+    Datum substitute(const Datum&, const Captures&, const std::vector<size_t>&,
                      std::unordered_map<std::string, std::string>&, uint64_t,
                      std::unordered_map<std::string, std::string>&);
 
     size_t repetition_size(const Datum& template_item, const Captures& captures,
-                           std::optional<size_t> current_repetition)
+                           const std::vector<size_t>& path)
     {
         std::unordered_set<std::string> variables;
         collect_captured_variables(template_item, captures, variables);
         std::optional<size_t> count;
         for (const auto& name : variables) {
             const auto& capture = captures.at(name);
-            if (!capture.repeated) continue;
-            if (current_repetition && capture.values.size() == 1) continue;
-            if (count && *count != capture.values.size())
+            std::optional<size_t> variable_count;
+            const auto declared = capture.repetition_counts.find(path);
+            if (declared != capture.repetition_counts.end()) {
+                variable_count = declared->second;
+            } else {
+                std::set<size_t> indices;
+                for (const auto& value : capture.values) {
+                    if (value.path.size() > path.size() &&
+                        std::equal(path.begin(), path.end(), value.path.begin()))
+                        indices.insert(value.path[path.size()]);
+                }
+                if (!indices.empty()) variable_count = *indices.rbegin() + 1;
+            }
+            if (!variable_count) continue;
+            if (count && *count != *variable_count)
                 throw Expander_Error("Inconsistent lengths in syntax-rules template ellipsis");
-            count = capture.values.size();
+            count = *variable_count;
         }
         if (!count)
             throw Expander_Error("Template ellipsis has no repeated pattern variable");
@@ -265,7 +283,7 @@ namespace {
     }
 
     Datum substitute(const Datum& value, const Captures& captures,
-                     std::optional<size_t> repetition,
+                     const std::vector<size_t>& path,
                      std::unordered_map<std::string, std::string>& introduced,
                      uint64_t scope,
                      std::unordered_map<std::string, std::string>& aliases)
@@ -274,11 +292,17 @@ namespace {
             const auto& name = std::static_pointer_cast<SymbolDatum>(value.base)->value;
             const auto found = captures.find(name);
             if (found != captures.end()) {
-                const auto& capture = found->second;
-                if (!capture.repeated) return capture.values.front();
-                if (!repetition || *repetition >= capture.values.size())
+                const CapturedValue* selected = nullptr;
+                for (const auto& candidate : found->second.values) {
+                    if (candidate.path.size() <= path.size() &&
+                        std::equal(candidate.path.begin(), candidate.path.end(),
+                                   path.begin()) &&
+                        (!selected || candidate.path.size() > selected->path.size()))
+                        selected = &candidate;
+                }
+                if (!selected)
                     throw Expander_Error("Repeated pattern variable used outside ellipsis: " + name);
-                return capture.values[*repetition];
+                return selected->value;
             }
 
             static const std::unordered_set<std::string> core_syntax = {
@@ -300,19 +324,23 @@ namespace {
         for (size_t i = 0; i < parts.elements.size(); ++i) {
             if (i + 1 < parts.elements.size() &&
                 is_symbol(parts.elements[i + 1], "...")) {
-                const size_t count = repetition_size(parts.elements[i], captures, repetition);
+                const size_t count = repetition_size(parts.elements[i], captures, path);
                 for (size_t index = 0; index < count; ++index)
-                    expanded.push_back(substitute(parts.elements[i], captures, index,
-                                                  introduced, scope, aliases));
+                {
+                    auto repeated_path = path;
+                    repeated_path.push_back(index);
+                    expanded.push_back(substitute(parts.elements[i], captures,
+                                                  repeated_path, introduced, scope, aliases));
+                }
                 ++i;
             } else {
-                expanded.push_back(substitute(parts.elements[i], captures, repetition,
+                expanded.push_back(substitute(parts.elements[i], captures, path,
                                               introduced, scope, aliases));
             }
         }
         const Datum tail = parts.tail.getType() == Datum_Type::D_NIL
             ? parts.tail
-            : substitute(parts.tail, captures, repetition, introduced, scope, aliases);
+            : substitute(parts.tail, captures, path, introduced, scope, aliases);
         return make_list(expanded, tail);
     }
 
@@ -404,11 +432,11 @@ namespace Expander {
                     normalized.elements[0] = make_symbol(macro_name);
                     if (!match_pattern(rule.pattern, make_list(normalized.elements,
                                                                normalized.tail),
-                                       macro->second, captures, false))
+                                       macro->second, captures, {}))
                         continue;
                     std::unordered_map<std::string, std::string> introduced;
                     const Datum transformed = substitute(
-                        rule.replacement, captures, std::nullopt, introduced,
+                        rule.replacement, captures, {}, introduced,
                         next_scope++, aliases);
                     Datum result = expand(transformed);
                     --expansion_depth;
