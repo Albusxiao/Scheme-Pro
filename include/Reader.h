@@ -4,7 +4,6 @@
 
 #ifndef SCHEME_PRO_READER_H
 #define SCHEME_PRO_READER_H
-#include <bitset>
 #include <memory>
 #include <string>
 #include <vector>
@@ -18,13 +17,6 @@ namespace Reader{
     class Datum;}
 namespace Lexer{
     struct CharSets{
-    private:
-        static const std::bitset<256> INITIAL;
-        static const std::bitset<256> DIGITS;
-        static const std::bitset<256> HEX_DIGITS;
-        static const std::bitset<256> SPECIAL_SUBSEQUENT;
-        static const std::bitset<256> PECULIAR_IDENTIFIER;
-        static const std::bitset<256> DELIMITERS;
     public:
         CharSets()=delete;
         CharSets(const CharSets&) = delete;
@@ -93,6 +85,7 @@ namespace Reader
 
     struct NilDatum:DatumBase    {
         NilDatum():DatumBase(Datum_Type::D_NIL){};
+        void write(std::ostream& out) const override;
     };
 
     class CharStream {
