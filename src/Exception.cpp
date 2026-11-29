@@ -5,9 +5,5 @@
 
 namespace scheme_exception
 {
-    const char* Tokenizing_Error::what() const noexcept
-    {
-        std::string full_message = "[Tokenizing Error]:" + message;
-        return full_message.c_str();
-    }
+    Reader_Error::Reader_Error(const std::string& msg, std::optional<Position> pos):std::runtime_error(msg),position(pos){}
 }

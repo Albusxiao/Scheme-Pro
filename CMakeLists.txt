@@ -3,7 +3,7 @@ project(Scheme_Pro CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_library(UTILITY 
         src/Exception.cpp
         src/Frame.cpp
@@ -35,5 +35,8 @@ add_executable(SCHEME_INT
         src/main.cpp
 )
 target_link_libraries(SCHEME_INT PRIVATE SCHEME_LIB)
-
+add_executable(SCHEME_TEST
+        test/test_reader.cpp
+)
+target_link_libraries(SCHEME_TEST PRIVATE SCHEME_LIB)
 
