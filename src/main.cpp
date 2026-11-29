@@ -4,6 +4,7 @@
 #include "Reader.h"
 
 #include <iostream>
+#include <optional>
 #include <string>
 
 int main()
@@ -15,9 +16,20 @@ int main()
 
     while (input.peek() != -1) {
         std::cout << "scheme> " << std::flush;
+        std::optional<Datum_Utility::Datum> source;
         try {
-            const auto source = Reader::read_datum(input);
-            auto expanded = expander.expand_top_level(source);
+            source = Reader::read_datum(input);
+        } catch (const std::exception& error) {
+            if (input.peek() == -1 &&
+                std::string(error.what()) == "unexpected end of input")
+                break;
+            std::cerr << "Reader error: " << error.what() << '\n';
+            while (input.peek() != -1 && input.get() != '\n') {}
+            continue;
+        }
+
+        try {
+            auto expanded = expander.expand_top_level(*source);
             if (!expanded) continue;
 
             expander.register_aliases(compile_environment);
@@ -28,11 +40,7 @@ int main()
                 std::cout << '\n';
             }
         } catch (const std::exception& error) {
-            if (input.peek() == -1 &&
-                std::string(error.what()) == "unexpected end of input")
-                break;
             std::cerr << "Error: " << error.what() << '\n';
-            while (input.peek() != -1 && input.get() != '\n') {}
         }
     }
     return 0;
