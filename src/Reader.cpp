@@ -1,10 +1,27 @@
 #include "Reader.h"
 #include "Exception.h"
+#include <cctype>
 #include <numeric>
 #include <iostream>
+#include <string_view>
 namespace Lexer
 {
     using namespace scheme_exception;
+    namespace
+    {
+        bool is_ascii_alpha(char ch)
+        {
+            const auto value = static_cast<unsigned char>(ch);
+            return value <= 0x7f && std::isalpha(value);
+        }
+
+        bool is_ascii_digit(char ch)
+        {
+            const auto value = static_cast<unsigned char>(ch);
+            return value <= 0x7f && std::isdigit(value);
+        }
+    }
+
     /**
      * @brief Validates if the given symbol is a valid identifier according to the rules of the Scheme language.
      * @param symbol The symbol to validate.
@@ -27,62 +44,15 @@ namespace Lexer
         }
         return true;
     }
-    namespace {
-        constexpr std::bitset<256> makeInitial() {
-            std::bitset<256> b;
-            for (int c = 'a'; c <= 'z'; ++c) b.set(static_cast<size_t>(c));
-            for (int c = 'A'; c <= 'Z'; ++c) b.set(static_cast<size_t>(c));
-            constexpr char SPECIAL_INITIAL[]{
-                '!','$','%','&','*','/',':','<','=','>','?','^','_','~'
-            };
-            for (char c : SPECIAL_INITIAL) b.set(static_cast<size_t>(c));
-            return b;
-        }
-         constexpr std::bitset<256> makeDigits() {
-            std::bitset<256> b;
-            for (int c = '0'; c <= '9'; ++c) b.set(static_cast<size_t>(c));
-            return b;
-        }
-        constexpr std::bitset<256> makehexDigits() {
-            std::bitset<256> b;
-            for (int c = '0'; c <= '9'; ++c) b.set(static_cast<size_t>(c));
-            for (int c = 'a'; c <= 'f'; ++c) b.set(static_cast<size_t>(c));
-            return b;
-        }
-        constexpr std::bitset<256> makeSpecialSubsequent() {
-            std::bitset<256> b;
-            constexpr char SPECIAL_SUB[]{'+', '-', '.', '@'};
-            for (char c : SPECIAL_SUB) b.set(static_cast<size_t>(c));
-            return b;
-        }
-
-        constexpr std::bitset<256> makePeculiar() {
-            std::bitset<256> b;
-            constexpr char PECULIAR[]{'+', '-'};
-            for (char c : PECULIAR) b.set(static_cast<size_t>(c));
-            return b;
-        }
-        constexpr std::bitset<256> makeDelimiters() {
-            std::bitset<256> b;
-            constexpr char PECULIAR[]{' ', '(', ')', '\n', '"', ';'};
-            for (char c : PECULIAR) b.set(static_cast<size_t>(c));
-            return b;
-        }
-    }
-    constexpr std::bitset<256> CharSets::INITIAL =makeInitial();
-    constexpr std::bitset<256> CharSets::DIGITS = makeDigits();
-    constexpr std::bitset<256> CharSets::SPECIAL_SUBSEQUENT =makeSpecialSubsequent();
-    constexpr std::bitset<256> CharSets::PECULIAR_IDENTIFIER=makePeculiar();
-    constexpr std::bitset<256> CharSets::HEX_DIGITS =makehexDigits();
-    constexpr std::bitset<256> CharSets::DELIMITERS =makeDelimiters();
     bool CharSets::is_digit(char ch)
     {
-        return DIGITS.test(ch);
+        return is_ascii_digit(ch);
     }
 
     bool CharSets::is_hex_digit(char ch)
     {
-        return HEX_DIGITS.test(ch);
+        const auto value = static_cast<unsigned char>(ch);
+        return value <= 0x7f && std::isxdigit(value);
     }
 
     /**
@@ -93,7 +63,8 @@ namespace Lexer
         */
     bool CharSets::is_initial(char ch)
     {
-        return INITIAL.test(ch);
+        constexpr std::string_view SPECIAL_INITIAL = "!$%&*/:<=>?^_~";
+        return is_ascii_alpha(ch) || SPECIAL_INITIAL.find(ch) != std::string_view::npos;
     }
     /**
         * @brief Checks if the given character is a valid special subsequent character for an identifier.
@@ -103,7 +74,8 @@ namespace Lexer
         */
     bool CharSets::is_special_subsequent(char ch)
     {
-        return SPECIAL_SUBSEQUENT.test(ch);
+        constexpr std::string_view SPECIAL_SUBSEQUENT = "+-.@";
+        return SPECIAL_SUBSEQUENT.find(ch) != std::string_view::npos;
     }
     /**
         * @brief Checks if the given character is a valid peculiar identifier character.
@@ -113,11 +85,14 @@ namespace Lexer
         */
     bool CharSets::is_peculiar_identifier(char ch)
     {
-        return PECULIAR_IDENTIFIER.test(ch);
+        return ch == '+' || ch == '-';
     }
     bool CharSets::is_delimiter(char ch)
     {
-        return DELIMITERS.test(ch);
+        const auto value = static_cast<unsigned char>(ch);
+        if (value <= 0x7f && std::isspace(value)) return true;
+        constexpr std::string_view DELIMITERS = "()\";`,'";
+        return DELIMITERS.find(ch) != std::string_view::npos;
     }
     bool digit_check(size_t radix,char ch)
     {
@@ -247,12 +222,16 @@ namespace Lexer
                             if (!rational_num)
                             {
                                 if (radix!=16)Int1=Int1*radix+(number[i]-'0');
-                                else Int1=Int1*16+(number[i]>='0'&&number[i]<='9'?number[i]-'0':number[i]-'a'+10);
+                                else Int1=Int1*16+(std::isdigit(static_cast<unsigned char>(number[i]))
+                                    ? number[i]-'0'
+                                    : std::tolower(static_cast<unsigned char>(number[i]))-'a'+10);
                             }
                             else
                             {
                                 if (radix!=16)Int2=Int2*radix+(number[i]-'0');
-                                else Int2=Int2*16+(number[i]>='0'&&number[i]<='9'?number[i]-'0':number[i]-'a'+10);
+                                else Int2=Int2*16+(std::isdigit(static_cast<unsigned char>(number[i]))
+                                    ? number[i]-'0'
+                                    : std::tolower(static_cast<unsigned char>(number[i]))-'a'+10);
                             }
                         // }
                         // else
@@ -307,6 +286,16 @@ namespace Reader
 {
     using namespace scheme_exception;
     using namespace Lexer;
+    void DatumBase::write(std::ostream&) const
+    {
+        throw std::logic_error("Writing is not supported for this datum type");
+    }
+
+    Datum::Datum(DatumBase* datum):base(datum){}
+    Datum* Datum::operator->(){return this;}
+    Datum& Datum::operator*(){return *this;}
+    Datum* Datum::get(){return this;}
+
     CharStream::CharStream(std::istream& input):in_(input){}
     int CharStream::peek() const
     {
@@ -377,8 +366,33 @@ namespace Reader
         }
         out << ")";
     }
+
+    void NilDatum::write(std::ostream& out) const
+    {
+        out << "()";
+    }
     namespace
     {
+        void skip_ignored(CharStream& cs)
+        {
+            while (true)
+            {
+                int c = cs.peek();
+                if (c == -1) return;
+                if (std::isspace(static_cast<unsigned char>(c)))
+                {
+                    cs.get();
+                    continue;
+                }
+                if (c == ';')
+                {
+                    while (cs.peek() != -1 && cs.peek() != '\n') cs.get();
+                    continue;
+                }
+                return;
+            }
+        }
+
         Datum read_string(CharStream &cs)
         {
             std::string str;
@@ -469,27 +483,35 @@ namespace Reader
             }
             return result;
         }
+
+        Datum read_abbreviation(CharStream& cs, const std::string& name)
+        {
+            Datum operand = read_datum(cs);
+            Datum tail(new ListDatum({operand, Datum(new NilDatum())}));
+            return {new ListDatum({Datum(new SymbolDatum(name)), tail})};
+        }
     }
 
     Datum read_datum(CharStream &cs)
     {
+        skip_ignored(cs);
         switch (cs.peek()) {
         case -1:  throw Reading_Error("unexpected end of input");
         case '(': { cs.get(); return read_list(cs); }
         case ')': throw Reading_Error("unexpected ')'");
-        case '\'': { cs.get(); return {new ListDatum({Datum(new SymbolDatum("quote")), read_datum(cs)})}; }
-        case '`': { cs.get(); return {new ListDatum({Datum(new SymbolDatum("quasiquote")), read_datum(cs)})}; }
+        case '\'': { cs.get(); return read_abbreviation(cs, "quote"); }
+        case '`': { cs.get(); return read_abbreviation(cs, "quasiquote"); }
         case ',':
             {
                 cs.get();
                 if (cs.peek() == '@')
                 {
                     cs.get();
-                    return {new ListDatum({Datum(new SymbolDatum("unquote-splicing")), read_datum(cs)})};
+                    return read_abbreviation(cs, "unquote-splicing");
                 }
                 else
                 {
-                    return {new ListDatum({Datum(new SymbolDatum("unquote")), read_datum(cs)})};
+                    return read_abbreviation(cs, "unquote");
                 }
             }
         case '"':  return read_string(cs);
