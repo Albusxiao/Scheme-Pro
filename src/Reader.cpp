@@ -471,13 +471,39 @@ namespace Reader
         Datum read_list(CharStream &cs)
         {
             std::vector<Datum> elements;
+            Datum tail(new NilDatum());
             while (true) {
+                skip_ignored(cs);
                 int c = cs.peek();
                 if (c == -1) throw Reading_Error("unexpected end of input in list");
                 if (c == ')') { cs.get(); break; }
+
+                if (c == '.') {
+                    cs.get();
+                    if (cs.peek() != -1 &&
+                        !CharSets::is_delimiter(static_cast<char>(cs.peek()))) {
+                        throw Reading_Error("dot must be a separate token in list");
+                    }
+                    if (elements.empty()) {
+                        throw Reading_Error("improper list must have an element before dot");
+                    }
+
+                    skip_ignored(cs);
+                    if (cs.peek() == -1 || cs.peek() == ')') {
+                        throw Reading_Error("improper list dot must be followed by a datum");
+                    }
+                    tail = read_datum(cs);
+                    skip_ignored(cs);
+                    if (cs.peek() != ')') {
+                        throw Reading_Error("improper list must have exactly one datum after dot");
+                    }
+                    cs.get();
+                    break;
+                }
+
                 elements.push_back(read_datum(cs));
             }
-            Datum result = Datum(new NilDatum());
+            Datum result = tail;
             for (auto it : elements| std::ranges::views::reverse) {
                 result = Datum(new ListDatum({*it, result}));
             }
@@ -488,7 +514,7 @@ namespace Reader
         {
             Datum operand = read_datum(cs);
             Datum tail(new ListDatum({operand, Datum(new NilDatum())}));
-            return Datum(new ListDatum({Datum(new SymbolDatum(name)), tail}));
+            return {new ListDatum({Datum(new SymbolDatum(name)), tail})};
         }
     }
 
