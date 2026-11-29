@@ -18,7 +18,8 @@ parameter lists; top-level procedure-definition shorthand is also supported.
 definition section. Definitions use `syntax-rules` literal lists, pattern/template
 variables, and nested ellipses. Template-introduced identifiers get per-expansion names;
 free introduced references resolve through the macro's global definition
-environment, preventing capture by use-site locals. The derived `cond`, `let`, and
+environment, preventing capture by use-site locals. Literal identifiers currently
+match by spelling rather than lexical binding identity. The derived `cond`, `let`, and
 `letrec` forms are installed as syntax rules. `Evaluator` implements lexical
 closures, mutation, conditionals, sequence evaluation, exact integer/rational
 arithmetic, list primitives, predicates, and basic output procedures.
