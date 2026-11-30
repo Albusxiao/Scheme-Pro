@@ -396,6 +396,15 @@ namespace Expander {
             add_builtin("(define-syntax letrec (syntax-rules () "
                         "((letrec ((name value) ...) body ...) "
                         "(let ((name #f) ...) (set! name value) ... body ...))))");
+            add_builtin("(define-syntax and (syntax-rules () "
+                        "((and) #t) "
+                        "((and test) test) "
+                        "((and test rest ...) (if test (and rest ...) #f))))");
+            add_builtin("(define-syntax or (syntax-rules () "
+                        "((or) #f) "
+                        "((or test) test) "
+                        "((or test rest ...) "
+                        "(let ((tmp test)) (if tmp tmp (or rest ...))))))");
         }
 
         void add_builtin(const std::string& source)

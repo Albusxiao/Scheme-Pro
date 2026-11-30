@@ -280,6 +280,10 @@ namespace Evaluator {
                 args[1].getType() == Datum_Type::D_Boolean)
                 equal = std::static_pointer_cast<BooleanDatum>(args[0].base)->value ==
                         std::static_pointer_cast<BooleanDatum>(args[1].base)->value;
+            if (args[0].getType() == Datum_Type::D_Symbol &&
+                args[1].getType() == Datum_Type::D_Symbol)
+                equal = std::static_pointer_cast<SymbolDatum>(args[0].base)->value ==
+                        std::static_pointer_cast<SymbolDatum>(args[1].base)->value;
             return Datum(new BooleanDatum(equal));
         });
         define("display", [](const std::vector<Datum>& args) {

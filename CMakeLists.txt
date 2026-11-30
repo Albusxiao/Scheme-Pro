@@ -38,6 +38,14 @@ add_executable(SCHEME_INT
         src/main.cpp
 )
 target_link_libraries(SCHEME_INT PRIVATE SCHEME_LIB)
+set_target_properties(SCHEME_INT PROPERTIES
+        OUTPUT_NAME code
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}
+)
+add_executable(code
+        src/oj_main.cpp
+)
+target_link_libraries(code PRIVATE SCHEME_LIB)
 add_executable(SCHEME_TEST
         test/test_reader.cpp
 )

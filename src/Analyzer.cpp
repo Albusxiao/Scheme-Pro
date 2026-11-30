@@ -291,9 +291,9 @@ namespace Analyzer {
                 const auto signature = std::static_pointer_cast<PairDatum>(form[1].base)->value;
                 name = symbol_name(signature.first, "define");
                 std::vector<Datum> body(form.begin() + 2, form.end());
-                auto lambda = make_list({make_symbol("lambda"), signature.second,
-                                         make_list(body)});
-                expression = lambda;
+                std::vector<Datum> lambda{make_symbol("lambda"), signature.second};
+                lambda.insert(lambda.end(), body.begin(), body.end());
+                expression = make_list(lambda);
             } else {
                 throw Incorrect_Form("define expects an identifier or function signature",
                                      Position::Analyzer);

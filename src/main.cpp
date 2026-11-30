@@ -3,9 +3,16 @@
 #include "Expander.h"
 #include "Reader.h"
 
+#include <cstdio>
 #include <iostream>
 #include <optional>
 #include <string>
+
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
 
 int main()
 {
@@ -14,8 +21,18 @@ int main()
     Expander::Expander expander;
     Reader::CharStream input(std::cin);
 
-    while (input.peek() != -1) {
-        std::cout << "scheme> " << std::flush;
+    const bool interactive =
+#ifdef _WIN32
+        _isatty(_fileno(stdin)) != 0;
+#else
+        isatty(fileno(stdin)) != 0;
+#endif
+
+    while (true) {
+        if (interactive) std::cout << "scheme> " << std::flush;
+        if (input.peek() == -1) break;
+        if (!interactive) std::cout << "scheme> " << std::flush;
+
         std::optional<Datum_Utility::Datum> source;
         try {
             source = Reader::read_datum(input);

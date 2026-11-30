@@ -2,6 +2,8 @@
 #include "Datum.h"
 #include "Exception.h"
 #include <cctype>
+#include <cstdint>
+#include <limits>
 #include <numeric>
 #include <iostream>
 #include <ranges>
@@ -116,174 +118,80 @@ namespace Lexer
     }
     std::optional< std::variant<int,std::pair<int,int>>> validNumber(const std::string& number)
     {
-        if (number.empty())throw Unexpected_Token("Empty is not a valid token,something is wrong");
-        if (number.length()==1&&!CharSets::is_digit(number[0]))return std::nullopt;
-        if (number[0]!='#' && !CharSets::is_digit(number[0])&& number[0]!='-'&& number[0]!='+')return std::nullopt;
-        bool sign_set = false,
-             radix_set = false,
-             // exponent_set = false,
-            // exactness_set = false,
-            digit_set = false,
-            rational_num=false;
-        size_t len=number.length();
-        int radix=10;
-        bool sign=true;
-        int Int1=0,Int2=0;
-        // double Inexact=0.0;
-        for (size_t i=0;i<len;i++)
-        {
-            if (number[i]=='#' && !digit_set)
-            {
-                if (i+1 < len)
-                {
-                    ++i;
-                    if (sign_set || digit_set)throw Unexpected_Token("# cannot appear after sign or digit in number: " + number);
-                    switch (number[i])
-                    {
-                    case 'b':{
-                        if (!radix_set)
-                        {
-                            radix_set = true;
-                            radix = 2;
-                        }
-                        else throw Unexpected_Token("Multiple radix specifiers in number: " + number);
-                        break;
-                    }
-                    case 'd':{
-                        if (!radix_set)
-                        {
-                            radix_set = true;
-                            radix = 10;
-                        }
-                        else throw Unexpected_Token("Multiple radix specifiers in number: " + number);
-                        break;
-                    }
-                    case 'x':
-                        {
-                            if (!radix_set)
-                            {
-                                radix_set = true;
-                                radix = 16;
-                            }
-                            else throw Unexpected_Token("Multiple radix specifiers in number: " + number);
-                            break;
-                        }
-                    case 'o':
-                        {
-                            if (!radix_set)
-                            {
-                                radix_set = true;
-                                radix = 8;
-                            }
-                            else throw Unexpected_Token("Multiple radix specifiers in number: " + number);
-                            break;
-                        }
-                    // case 'e':
-                    //     {
-                    //         if (!exactness_set)
-                    //         {
-                    //             exactness_set = true;
-                    //             exactness = true;
-                    //         }
-                    //         else throw Unexpected_Token("Multiple exactness specifiers in number: " + number);
-                    //         break;
-                    //     }
-                    // case 'i':
-                    //     {
-                    //         if (!exactness_set)
-                    //         {
-                    //             exactness_set = true;
-                    //             exactness = false;
-                    //         }
-                    //         else throw Unexpected_Token("Multiple exactness specifiers in number: " + number);
-                    //         break;
-                    //     }
-                    default:
-                        throw Unexpected_Token("Invalid character in number after #: " + number);
-                    }
-                }
-                else throw Unexpected_Token("No character after #: " + number);
-            }
-            // else if (number[i]=='#' && digit_set)
-            // {
-            //     if (!exactness_set || exactness_set && exactness)throw Unexpected_Token("# cannot appear within an exact num: " + number);
-            //     if (radix_set)throw Unexpected_Token("Decimal only support 10 as radix: " + number);
-            //     Inexact=Int1;
-            //     if (i+1<len &&number[i+1]!='e')throw Unexpected_Token("Redundant character after # in inexact number " + number);
-            // }
-            else if (number[i]=='+'||number[i]=='-')
-                {
-                    if (digit_set)throw Unexpected_Token("No digit should appear before sign in number: " + number);
-                    if (sign_set)throw Unexpected_Token("Multiple signs in number: " + number);
-                    sign_set=true;
-                    if (number[i]=='-')sign=false;
-                }
-            else if (digit_check(radix,number[i]))
-                    {
-                        digit_set=true;
-                        // if (!exactness_set|| exactness==true)
-                        // {
-                            if (!rational_num)
-                            {
-                                if (radix!=16)Int1=Int1*radix+(number[i]-'0');
-                                else Int1=Int1*16+(std::isdigit(static_cast<unsigned char>(number[i]))
-                                    ? number[i]-'0'
-                                    : std::tolower(static_cast<unsigned char>(number[i]))-'a'+10);
-                            }
-                            else
-                            {
-                                if (radix!=16)Int2=Int2*radix+(number[i]-'0');
-                                else Int2=Int2*16+(std::isdigit(static_cast<unsigned char>(number[i]))
-                                    ? number[i]-'0'
-                                    : std::tolower(static_cast<unsigned char>(number[i]))-'a'+10);
-                            }
-                        // }
-                        // else
-                        // {
-                        //     Inexact=Inexact*10+(number[i]-'0');
-                        // }
-                    }
-                    // else if (number[i]=='e')
-                    // {
-                    //     // if (!exactness_set || exactness_set && exactness)throw Unexpected_Token("Exponent can only appear in inexact num: " + number);                        if (i+1>=len)throw Unexpected_Token("Exponent must be followed by a sign: " + number);
-                    //     if (number[i+1]!='+'&&number[i+1]!='-')throw Unexpected_Token("Exponent must be followed by a sign: " + number);
-                    //     bool sign_set_exp=number[i+1]=='+';
-                    //     if (i+2>=len)throw Unexpected_Token("Exponent must be followed by a sign and at least one digit: " + number);
-                    //     exponent_set=true;
-                    //     for (int j=i+2;j<len;j++)
-                    //     {
-                    //         if (!CharSets::is_digit(number[j]))throw Unexpected_Token("Exponent must be followed by a sign and at least one decimal digit: " + number);
-                    //         Int2=Int2*10+(number[j]-'0');
-                    //     }
-                    //     double return_value=Inexact*std::pow(10,sign_set_exp?Int2:-Int2);
-                    //     return std::optional< std::variant< double>{}
-                    // }
-            else if (number[i]=='/')
-                        {
-                            if (!digit_set)throw Unexpected_Token("Rational number must have a numerator before /: " + number);
-                            if (rational_num)throw Unexpected_Token("Multiple / in rational number: " + number);
-                            rational_num=true;
-                        }
-            else throw Unexpected_Token("Invalid character in number: " + number);
-                    // else if (number[i]=='.')
-        }
-        if (!digit_set && !radix_set)return std::nullopt;
-        if (radix_set && !digit_set)throw Invalid_Token("Radix specifier must be followed by at least one digit: " + number);
+        if (number.empty())
+            throw Unexpected_Token("Empty is not a valid token");
+        if (number.size() == 1 && (number[0] == '+' || number[0] == '-'))
+            return std::nullopt;
+        if (number[0] != '#' && !CharSets::is_digit(number[0]) &&
+            number[0] != '-' && number[0] != '+')
+            return std::nullopt;
 
-        if (rational_num)
-        {
-            int gc=std::gcd(Int1,Int2);
-            if (Int2==0)throw Invalid_Token("Denominator cannot be zero in rational number: "+number);
-            Int1/=gc;
-            Int2/=gc;
-            std::pair<int,int> r={Int1,Int2};
-            if (!sign)r.first=-r.first;
-            return r;
+        int radix = 10;
+        size_t position = 0;
+        if (number[0] == '#') {
+            if (number.size() < 2)
+                throw Invalid_Token("Radix specifier must be followed by a radix");
+            switch (number[1]) {
+            case 'b': radix = 2; break;
+            case 'o': radix = 8; break;
+            case 'd': radix = 10; break;
+            case 'x': radix = 16; break;
+            default: throw Invalid_Token("Invalid radix specifier: " + number);
+            }
+            position = 2;
         }
-        else
-        {
-            return sign?Int1:-Int1;
+
+        bool negative = false;
+        if (position < number.size() &&
+            (number[position] == '+' || number[position] == '-')) {
+            negative = number[position] == '-';
+            ++position;
         }
+
+        const auto parse_integer = [&](bool allow_slash) {
+            const int64_t limit = negative
+                ? static_cast<int64_t>(std::numeric_limits<int>::min())
+                : -static_cast<int64_t>(std::numeric_limits<int>::max());
+            int64_t result = 0;
+            bool has_digit = false;
+            while (position < number.size() &&
+                   (!allow_slash || number[position] != '/')) {
+                const char character = number[position++];
+                if (!digit_check(static_cast<size_t>(radix), character))
+                    throw Invalid_Token("Invalid digit in number: " + number);
+                const int digit = character >= '0' && character <= '9'
+                    ? character - '0'
+                    : std::tolower(static_cast<unsigned char>(character)) - 'a' + 10;
+                if (result < limit / radix)
+                    throw Invalid_Token("Integer is out of range: " + number);
+                result *= radix;
+                if (result < limit + digit)
+                    throw Invalid_Token("Integer is out of range: " + number);
+                result -= digit;
+                has_digit = true;
+            }
+            if (!has_digit)
+                throw Invalid_Token("Number requires at least one digit: " + number);
+            return negative ? result : -result;
+        };
+
+        const int64_t numerator = parse_integer(true);
+        if (position == number.size())
+            return static_cast<int>(numerator);
+        if (number[position++] != '/')
+            throw Invalid_Token("Invalid character in number: " + number);
+
+        negative = false;
+        const int64_t denominator = parse_integer(false);
+        if (position != number.size())
+            throw Invalid_Token("Invalid character in rational number: " + number);
+        if (denominator == 0)
+            throw Invalid_Token("Denominator cannot be zero in rational number: " + number);
+
+        const int64_t divisor = std::gcd(numerator, denominator);
+        return std::pair<int, int>{
+            static_cast<int>(numerator / divisor),
+            static_cast<int>(denominator / divisor)};
     }
 }
 namespace Reader
@@ -356,6 +264,8 @@ namespace Reader
             }
             return Datum{new StringDatum(str)};
         }
+        Datum read_atom(CharStream &cs, std::string token);
+
         Datum read_boolorchar(CharStream &cs)
         {
             int c = cs.get();
@@ -374,6 +284,8 @@ namespace Reader
                 if (c == -1) throw Reading_Error("Unexpected end of input in character literal");
                 return Datum{new CharacterDatum(static_cast<char>(c))};
             }
+            if (c == 'b' || c == 'o' || c == 'd' || c == 'x')
+                return read_atom(cs, std::string("#") + static_cast<char>(c));
             throw Invalid_Token("Invalid boolean or character literal");
         }
         Datum read_atom(CharStream &cs, std::string token = {})
