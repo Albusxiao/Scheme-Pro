@@ -1,0 +1,5 @@
+/build/
+/OJ/
+
+/*.md
+!/README.md
