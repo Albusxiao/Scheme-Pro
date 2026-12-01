@@ -70,13 +70,13 @@ python3 Autotest/run_tests.py both
 python3 Auto_test/run_tests.py --exe build/SCHEME_INT
 ```
 
-运行 OJ integration 数据包（120 个数据点，每个输入 80–200 行）：
+运行 OJ integration 两个独立数据包（核心 30 点 + 扩展 90 点；每个输入 80–200 行）：
 
 ```sh
 python3 OJ/generate_packages.py --check-exe build/code
 ```
 
-integration 前 30 点只使用 Analyzer 核心语法，不依赖宏或派生语法展开；其余数据覆盖宏、派生形式、组合行为和错误恢复。`student` 分支的起始模板在完成对应 Subtask 前无法通过全部测试，这是预期状态；`master` 分支用于验证完整实现。不要通过删除或跳过失败用例来获得通过结果。
+生成后分别位于 `OJ/integration_core/`（前 30 点，只用 Analyzer 核心语法，不依赖 Expander）和 `OJ/integration_extended/`（后 90 点，覆盖宏、派生形式、组合行为和错误恢复），各自含有独立的 `config.json`。`student` 分支的起始模板在完成对应 Subtask 前无法通过全部测试，这是预期状态；`master` 分支用于验证完整实现。不要通过删除或跳过失败用例来获得通过结果。
 
 ## 3. 建议先认识的文件
 

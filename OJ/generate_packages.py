@@ -1293,7 +1293,7 @@ This task covers core expression evaluation, primitive procedures, lists,
 lexical environments, closures, recursion, mutation, and error behavior. Macro
 and derived syntax are tested only by the integration task.
 """,
-    "integration": """# Full interpreter acceptance tests
+    "integration_core": """# Core Analyzer integration tests
 
 Submit the complete project repository. ACMOJ clones it, runs CMake and Make,
 then executes the root-level `code` program. Each input starts with
@@ -1302,12 +1302,31 @@ program from a fresh global environment. Expressions share definitions and
 state. Print each non-void result in order, and print `ERROR` for a failed
 expression while continuing with later expressions when possible.
 
-This task exercises the complete Reader → Expander → Analyzer → Evaluator
-pipeline, including syntax-rules, ellipses, hygiene, `let`, `letrec`, `cond`,
-combined programs, and error recovery. Expander is not assessed as a separate
-task.
+This 30-point package uses Analyzer core forms only; it does not depend on
+Expander, macros, or derived syntax. Every input contains 80–200 lines.
+""",
+    "integration_extended": """# Extended interpreter integration tests
+
+Submit the complete project repository. ACMOJ clones it, runs CMake and Make,
+then executes the root-level `code` program. Each input starts with
+`INTEGRATION`; the remaining text is evaluated as a multi-expression Scheme
+program from a fresh global environment. Expressions share definitions and
+state. Print each non-void result in order, and print `ERROR` for a failed
+expression while continuing with later expressions when possible.
+
+This 90-point package exercises Expander syntax-rules, ellipses, hygiene,
+`let`, `letrec`, `cond`, combined programs, state, and error recovery. Every
+input contains 80–200 lines.
 """,
 }
+
+INTEGRATION_CORE_GROUP_SCORES = {
+    "core": 34,
+    "closures": 33,
+    "data": 33,
+}
+
+INTEGRATION_EXTENDED_GROUP_SCORES = INTEGRATION_GROUP_SCORES
 
 
 PACKAGE_GROUP_SCORES = {
@@ -1355,6 +1374,20 @@ def parse_integration_cases() -> list[Case]:
                 f"Integration core case {index} uses syntax outside Analyzer core forms"
             )
     return INTEGRATION_CASES
+
+
+def remove_old_integration_package() -> None:
+    package = OJ / "integration"
+    if not package.exists():
+        return
+    for path in package.iterdir():
+        if path.is_file() and (
+            path.name == "config.json"
+            or path.name == "description.md"
+            or (path.suffix in {".in", ".ans"} and path.stem.isdigit())
+        ):
+            path.unlink()
+    package.rmdir()
 
 
 def write_package(name: str, mode: str, cases: list[Case], group_scores: dict[str, int],
@@ -1499,14 +1532,27 @@ def main() -> int:
     args = parser.parse_args()
 
     integration_cases = parse_integration_cases()
+    core_cases = integration_cases[:30]
+    extended_cases = integration_cases[30:]
     write_package(
-        "integration",
+        "integration_core",
         "INTEGRATION",
-        integration_cases,
-        INTEGRATION_GROUP_SCORES,
+        core_cases,
+        INTEGRATION_CORE_GROUP_SCORES,
         2000,
     )
-    print(f"Generated integration package: {len(integration_cases)} test points.")
+    write_package(
+        "integration_extended",
+        "INTEGRATION",
+        extended_cases,
+        INTEGRATION_EXTENDED_GROUP_SCORES,
+        2000,
+    )
+    remove_old_integration_package()
+    print(
+        "Generated integration packages: "
+        f"{len(core_cases)} core + {len(extended_cases)} extended test points."
+    )
     if args.check_exe:
         return check_packages(args.check_exe.resolve())
     return 0
