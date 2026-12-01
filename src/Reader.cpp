@@ -14,16 +14,23 @@ namespace Lexer
     using namespace SchemeException;
     namespace
     {
+        template <typename Pred>
+        bool is_ascii(char ch, Pred&& pred)
+        {
+            const auto value = static_cast<unsigned char>(ch);
+            return value <= 0x7f && pred(value) != 0;
+        }
         bool is_ascii_alpha(char ch)
         {
-            const auto value = static_cast<unsigned char>(ch);
-            return value <= 0x7f && std::isalpha(value);
+            return is_ascii(ch, [](unsigned char c) { return std::isalpha(c); });
         }
-
         bool is_ascii_digit(char ch)
         {
-            const auto value = static_cast<unsigned char>(ch);
-            return value <= 0x7f && std::isdigit(value);
+            return is_ascii(ch, [](unsigned char c) { return std::isdigit(c); });
+        }
+        bool is_ascii_hex_digit(char ch)
+        {
+            return is_ascii(ch, [](unsigned char c) { return std::isxdigit(c); });
         }
     }
 
@@ -57,8 +64,7 @@ namespace Lexer
 
     bool CharSets::is_hex_digit(char ch)
     {
-        const auto value = static_cast<unsigned char>(ch);
-        return value <= 0x7f && std::isxdigit(value);
+        return is_ascii_hex_digit(ch);
     }
 
     /**
@@ -125,7 +131,6 @@ namespace Lexer
         if (number[0] != '#' && !CharSets::is_digit(number[0]) &&
             number[0] != '-' && number[0] != '+')
             return std::nullopt;
-
         int radix = 10;
         size_t position = 0;
         if (number[0] == '#') {
@@ -140,7 +145,6 @@ namespace Lexer
             }
             position = 2;
         }
-
         bool negative = false;
         if (position < number.size() &&
             (number[position] == '+' || number[position] == '-')) {
@@ -223,6 +227,11 @@ namespace Reader
                 int c = cs.peek();
                 if (c == -1) return;
                 if (std::isspace(static_cast<unsigned char>(c)))
+                {
+                    cs.get();
+                    continue;
+                }
+                if (c=='\r' || c=='\n')
                 {
                     cs.get();
                     continue;

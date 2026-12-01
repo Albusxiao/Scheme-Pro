@@ -13,6 +13,11 @@
 #include "Datum.h"
 
 namespace Lexer{
+    /**
+     * @brief The CharSets class provides utility functions for character classification.
+     * It defines various character sets used in the lexical analysis of the input source code to ensure
+     * the validity of identifiers, numbers, and other tokens according to the Scheme's syntax rules.
+     */
     struct CharSets{
     public:
         CharSets()=delete;
@@ -27,8 +32,7 @@ namespace Lexer{
         [[nodiscard]]static bool is_peculiar_identifier(char ch);
     };
     /**
-     * @brief The Lexer class is responsible for tokenizing the input source code.
-     * It breaks down the input into a sequence of tokens that can be processed by the parser.
+     * @brief  the following functions are used to validate symbols and numbers in the Scheme language.
      */
     static bool validSymbol(const std::string& symbol);
     static std::optional< std::variant<int,std::pair<int,int>>> validNumber(const std::string& number);
@@ -36,7 +40,6 @@ namespace Lexer{
 }
 namespace Reader
 {
-
     using namespace Datum_Utility;
     class CharStream {
     public:

@@ -1,8 +1,8 @@
-# 从 Scheme 源码到运行结果：解释器、编译器与 AST
+# Preview: Scheme and Interpreter
 
-本文为第一次接触解释器、编译器和 Scheme 的读者提供背景。它从语言表达式开始，逐步说明源程序如何经过 Reader、宏展开、Analyzer 和 Evaluator，最后重点解释抽象语法树（AST）在真实语言实现中的作用。
+本文为大作业前置知识不可不看，我将从一个语言应该有的基础表达式开始，逐步说明Scheme这样一种简洁而又古老的语言的核心思想。接着我将结合这波解释器的实现，带大家了解Scheme的“代码”，如何经过解释器的各个环节进行执行的。
 
-> 本文的 Scheme 示例以本项目支持的子集为准。Scheme 标准本身远比本项目完整；项目边界与已知差异见 [OurScheme.md](OurScheme.md)。
+> 本文的 Scheme 示例以本项目支持的子集为准。Scheme 标准本身远比本项目多得多得多；项目边界与已知差异整理见 [OurScheme.md](OurScheme.md)。
 
 ## 目录
 
