@@ -37,6 +37,7 @@ namespace AST {
     class ASTNode {
     public:
         std::shared_ptr<ASTNodeBase> root;
+        ASTNode(ASTNodeBase *);
         explicit ASTNode(std::shared_ptr<ASTNodeBase>);
         ASTNodeBase* operator->() const;
         ASTNodeBase& operator*() const;
@@ -63,7 +64,7 @@ namespace AST {
         int index;
         std::string var_name;
     public:
-        VariableNode(const std::string&, CompileEnv&);
+        VariableNode(const std::string&,const CompileEnv&);
         Evaluator::EvalResult eval(Env&, bool) const override;
     };
 
@@ -73,12 +74,11 @@ namespace AST {
      * It stores the condition, then branch, and else branch of the 'if 'expression.
      */
     class IfNode : public ASTNodeBase {
-        std::shared_ptr<ASTNodeBase> condition;
-        std::shared_ptr<ASTNodeBase> thenBranch;
-        std::shared_ptr<ASTNodeBase> elseBranch;
+        ASTNode condition;
+        ASTNode thenBranch;
+        ASTNode elseBranch;
     public:
-        IfNode(std::shared_ptr<ASTNodeBase>, std::shared_ptr<ASTNodeBase>,
-               std::shared_ptr<ASTNodeBase>);
+        IfNode(ASTNode, ASTNode,ASTNode);
         Evaluator::EvalResult eval(Env&, bool) const override;
     };
     /**
@@ -90,9 +90,9 @@ namespace AST {
         int depth;
         int index;
         std::string name;
-        std::shared_ptr<ASTNodeBase> value;
+        ASTNode value;
     public:
-        DefNode(std::string, std::shared_ptr<ASTNodeBase>, CompileEnv&);
+        DefNode(std::string, ASTNode,const CompileEnv&);
         Evaluator::EvalResult eval(Env&, bool) const override;
     };
 
@@ -118,9 +118,9 @@ namespace AST {
         int depth;
         int index;
         std::string name;
-        std::shared_ptr<ASTNodeBase> value;
+        ASTNode value;
     public:
-        SetNode(std::string, std::shared_ptr<ASTNodeBase>, CompileEnv&);
+        SetNode(std::string, ASTNode,const CompileEnv&);
         Evaluator::EvalResult eval(Env&, bool) const override;
     };
     /**
@@ -130,11 +130,11 @@ namespace AST {
      * @attention the function must be a procedure, otherwise an error will be thrown.
      */
     class CallNode : public ASTNodeBase {
-        std::shared_ptr<ASTNodeBase> function;
-        std::vector<std::shared_ptr<ASTNodeBase>> arguments;
+        ASTNode function;
+        std::vector<ASTNode> arguments;
     public:
-        CallNode(std::shared_ptr<ASTNodeBase>,
-                 std::vector<std::shared_ptr<ASTNodeBase>>);
+        CallNode(ASTNode,
+                 std::vector<ASTNode>);
         Evaluator::EvalResult eval(Env&, bool) const override;
     };
 
@@ -146,10 +146,10 @@ namespace AST {
     class LambdaNode : public ASTNodeBase {
         std::vector<std::string> parameters;
         std::optional<std::string> rest_parameter;
-        std::vector<std::shared_ptr<ASTNodeBase>> body;
+        std::vector<ASTNode> body;
     public:
         LambdaNode(std::vector<std::string>, std::optional<std::string>,
-                   std::vector<std::shared_ptr<ASTNodeBase>>);
+                   std::vector<ASTNode>);
         Evaluator::EvalResult eval(Env&, bool) const override;
     };
     /**
@@ -158,9 +158,9 @@ namespace AST {
      * It stores a sequence of expressions to be evaluated in order.
      */
     class SequenceNode : public ASTNodeBase {
-        std::vector<std::shared_ptr<ASTNodeBase>> expressions;
+        std::vector<ASTNode> expressions;
     public:
-        explicit SequenceNode(std::vector<std::shared_ptr<ASTNodeBase>>);
+        explicit SequenceNode(std::vector<ASTNode>);
         Evaluator::EvalResult eval(Env&, bool) const override;
     };
 }

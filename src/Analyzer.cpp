@@ -1,18 +1,22 @@
 #include "Analyzer.h"
-
 #include "Evaluator.h"
 #include "Exception.h"
 
 #include <algorithm>
+#include <ranges>
 #include <unordered_set>
 #include <utility>
 
 namespace {
     using namespace Datum_Utility;
     using namespace SchemeException;
+    using namespace Frame;
+    using namespace AST;
+    using namespace Analyzer;
     /**
      * @brief Extracts the elements of a proper list from a Datum.(Paired form)
      * @param list The Datum representing the list.
+     * @param form The name of the form being analyzed (for error reporting).
      * @return A vector containing the elements of the list.
      * @throws Incorrect_Form If the Datum is not a proper list.
      */
@@ -51,7 +55,7 @@ namespace {
     Datum make_list(const std::vector<Datum>& items)
     {
         Datum result(NilAccessor::nil_datum());
-        for (auto item = items.rbegin(); item != items.rend(); ++item)
+        for (auto item : items|std::ranges::views::reverse)
             result = Datum(new PairDatum({*item, result}));
         return result;
     }
@@ -73,18 +77,16 @@ namespace {
             current = pair->value.second;
         }
         if (current.getType() == Datum_Type::D_Symbol) {
-            rest = std::static_pointer_cast<SymbolDatum>(current.base)->value;
+            rest = symbol_name(current, "lambda");
             if (!seen.insert(*rest).second)
-                throw Incorrect_Form("lambda rest parameter is duplicated: " + *rest,
-                                     Position::Analyzer);
+                throw Incorrect_Form("lambda rest parameter is duplicated: " + *rest,Position::Analyzer);
         } else if (current.getType() != Datum_Type::D_NIL) {
-            throw Incorrect_Form("lambda parameter list must be proper or dotted",
-                                 Position::Analyzer);
+            throw Incorrect_Form("lambda parameter list must be proper or dotted list",Position::Analyzer);
         }
         return {std::move(required), std::move(rest)};
     }
 
-    std::shared_ptr<AST::ASTNodeBase> analyze_lambda(
+    ASTNode analyze_lambda(
         const Datum& formals, const std::vector<Datum>& body, Frame::CompileEnv& env)
     {
         if (body.empty())
@@ -93,17 +95,20 @@ namespace {
         auto [parameters, rest_parameter] = parse_formals(formals);
         std::vector<std::string> locals = parameters;
         if (rest_parameter) locals.push_back(*rest_parameter);
-        Frame::CompileEnv lambda_env(&env, locals);
-        std::vector<std::shared_ptr<AST::ASTNodeBase>> analyzed_body;
+        CompileEnv lambda_env(&env, locals);
+        std::vector<ASTNode> analyzed_body;
         analyzed_body.reserve(body.size());
         for (const auto& expression : body)
-            analyzed_body.push_back(Analyzer::analyze(expression, lambda_env).root);
-        return std::make_shared<AST::LambdaNode>(
-            std::move(parameters), std::move(rest_parameter), std::move(analyzed_body));
+            analyzed_body.push_back(analyze(expression, lambda_env));
+        return {
+            new LambdaNode(
+        std::move(parameters), std::move(rest_parameter), std::move(analyzed_body))
+        };
     }
 }
 
 namespace AST {
+    ASTNode::ASTNode(ASTNodeBase* value): root(value) {};
     ASTNode::ASTNode(std::shared_ptr<ASTNodeBase> value) : root(std::move(value)) {}
     ASTNodeBase* ASTNode::operator->() const { return root.get(); }
     ASTNodeBase& ASTNode::operator*() const { return *root; }
@@ -111,9 +116,7 @@ namespace AST {
 
     LiteralNode::LiteralNode(Datum value) : value(std::move(value)) {}
     Evaluator::EvalResult LiteralNode::eval(Env&, bool) const { return value; }
-
-    VariableNode::VariableNode(const std::string& name, CompileEnv& env)
-        : var_name(name)
+    VariableNode::VariableNode(const std::string& name,const CompileEnv& env): var_name(name)
     {
         const auto address = env.resolve(name);
         if (address.first < 0)
@@ -121,35 +124,24 @@ namespace AST {
         depth = address.first;
         index = address.second;
     }
-
     Evaluator::EvalResult VariableNode::eval(Env& env, bool) const
     {
         return env.get(depth, index);
     }
-
-    IfNode::IfNode(std::shared_ptr<ASTNodeBase> cond,
-                   std::shared_ptr<ASTNodeBase> then_branch,
-                   std::shared_ptr<ASTNodeBase> else_branch)
-        : condition(std::move(cond)), thenBranch(std::move(then_branch)),
-          elseBranch(std::move(else_branch)) {}
-
+    IfNode::IfNode(ASTNode cond,ASTNode then_branch,ASTNode else_branch)
+        : condition(std::move(cond)), thenBranch(std::move(then_branch)),elseBranch(std::move(else_branch)) {}
     Evaluator::EvalResult IfNode::eval(Env& env, bool tail_position) const
     {
         const Datum test = Evaluator::evaluate(*condition, env);
-        const bool false_value = test.getType() == Datum_Type::D_Boolean &&
-            !std::static_pointer_cast<BooleanDatum>(test.base)->value;
+        const bool false_value = test.getType() == Datum_Type::D_Boolean &&!std::static_pointer_cast<BooleanDatum>(test.base)->value;
         return false_value ? elseBranch->eval(env, tail_position)
                            : thenBranch->eval(env, tail_position);
     }
-
-    DefNode::DefNode(std::string name, std::shared_ptr<ASTNodeBase> value,
-                     CompileEnv& env)
-        : name(std::move(name)), value(std::move(value))
+    DefNode::DefNode(std::string name, ASTNode value,const CompileEnv& env): name(std::move(name)), value(std::move(value))
     {
         const auto address = env.resolve(this->name);
         if (address.first < 0)
-            throw Analyzer_Error("Internal error: definition binding was not reserved",
-                                 Position::Analyzer);
+            throw Analyzer_Error("Internal error: definition binding was not reserved",Position::Analyzer);
         depth = address.first;
         index = address.second;
     }
@@ -160,31 +152,24 @@ namespace AST {
         env.set(depth, index, result);
         return Datum(new VoidDatum());
     }
-
     QuoteNode::QuoteNode(Datum value) : value(std::move(value)) {}
     Evaluator::EvalResult QuoteNode::eval(Env&, bool) const { return value; }
-
-    SetNode::SetNode(std::string name, std::shared_ptr<ASTNodeBase> value,
-                     CompileEnv& env)
-        : name(std::move(name)), value(std::move(value))
+    SetNode::SetNode(std::string name, ASTNode value,const CompileEnv& env): name(std::move(name)), value(std::move(value))
     {
         const auto address = env.resolve(this->name);
         if (address.first < 0)
-            throw Analyzer_Error("set!: unbound variable: " + this->name,
-                                 Position::Analyzer);
+            throw Analyzer_Error("set!: unbound variable: " + this->name,Position::Analyzer);
         depth = address.first;
         index = address.second;
     }
-
     Evaluator::EvalResult SetNode::eval(Env& env, bool) const
     {
         Datum result = Evaluator::evaluate(*value, env);
         env.set(depth, index, result);
         return Datum(new VoidDatum());
     }
-
-    CallNode::CallNode(std::shared_ptr<ASTNodeBase> function,
-                       std::vector<std::shared_ptr<ASTNodeBase>> arguments)
+    CallNode::CallNode(ASTNode function,
+                       std::vector<ASTNode> arguments)
         : function(std::move(function)), arguments(std::move(arguments)) {}
 
     Evaluator::EvalResult CallNode::eval(Env& env, bool tail_position) const
@@ -202,17 +187,20 @@ namespace AST {
 
     LambdaNode::LambdaNode(std::vector<std::string> parameters,
                            std::optional<std::string> rest_parameter,
-                           std::vector<std::shared_ptr<ASTNodeBase>> body)
+                           std::vector<ASTNode> body)
         : parameters(std::move(parameters)), rest_parameter(std::move(rest_parameter)),
           body(std::move(body)) {}
 
     Evaluator::EvalResult LambdaNode::eval(Env& env, bool) const
     {
-        return Datum(new Evaluator::ClosureProcedure(
-            parameters, rest_parameter, body, env.shared_from_this()));
+        return{
+            Datum(new Evaluator::ClosureProcedure(
+                parameters, rest_parameter, body, env.shared_from_this())
+            )
+        };
     }
 
-    SequenceNode::SequenceNode(std::vector<std::shared_ptr<ASTNodeBase>> expressions)
+    SequenceNode::SequenceNode(std::vector<ASTNode> expressions)
         : expressions(std::move(expressions)) {}
 
     Evaluator::EvalResult SequenceNode::eval(Env& env, bool tail_position) const
@@ -241,10 +229,9 @@ namespace Analyzer {
         case Datum_Type::D_Character:
         case Datum_Type::D_String:
         case Datum_Type::D_Void:
-            return ASTNode(std::make_shared<LiteralNode>(value));
+            return {new LiteralNode(value)};
         case Datum_Type::D_Symbol:
-            return ASTNode(std::make_shared<VariableNode>(
-                std::static_pointer_cast<SymbolDatum>(value.base)->value, env));
+            return {new VariableNode(std::static_pointer_cast<SymbolDatum>(value.base)->value, env)};
         case Datum_Type::D_Pair:
             break;
         default:
@@ -264,15 +251,14 @@ namespace Analyzer {
                 throw Incorrect_Form("quote expects exactly one datum", Position::Analyzer);
             return ASTNode(std::make_shared<QuoteNode>(form[1]));
         }
-
         if (keyword && *keyword == "if") {
             if (form.size() != 3 && form.size() != 4)
                 throw Incorrect_Form("if expects two or three operands", Position::Analyzer);
-            auto condition = analyze(form[1], env).root;
-            auto consequent = analyze(form[2], env).root;
+            auto condition = analyze(form[1], env);
+            auto consequent = analyze(form[2], env);
             auto alternative = form.size() == 4
-                ? analyze(form[3], env).root
-                : std::make_shared<LiteralNode>(Datum(new VoidDatum()));
+                ? analyze(form[3], env)
+                :ASTNode(new LiteralNode(Datum(new VoidDatum())));
             return ASTNode(std::make_shared<IfNode>(
                 std::move(condition), std::move(consequent), std::move(alternative)));
         }
@@ -287,11 +273,11 @@ namespace Analyzer {
         if (keyword && *keyword == "begin") {
             if (form.size() < 2)
                 throw Incorrect_Form("begin requires at least one expression", Position::Analyzer);
-            std::vector<std::shared_ptr<ASTNodeBase>> expressions;
+            std::vector<ASTNode> expressions;
             expressions.reserve(form.size() - 1);
             for (size_t i = 1; i < form.size(); ++i)
-                expressions.push_back(analyze(form[i], env).root);
-            return ASTNode(std::make_shared<SequenceNode>(std::move(expressions)));
+                expressions.push_back(analyze(form[i], env));
+            return {new SequenceNode(std::move(expressions))};
         }
 
         if (keyword && *keyword == "define") {
@@ -299,7 +285,6 @@ namespace Analyzer {
                 throw Incorrect_Form("define is only supported at top level", Position::Analyzer);
             if (form.size() < 3)
                 throw Incorrect_Form("define requires a name and a value", Position::Analyzer);
-
             std::string name;
             Datum expression(new VoidDatum());
             if (form[1].getType() == Datum_Type::D_Symbol) {
@@ -310,23 +295,23 @@ namespace Analyzer {
             } else if (form[1].getType() == Datum_Type::D_Pair) {
                 const auto signature = std::static_pointer_cast<PairDatum>(form[1].base)->value;
                 name = symbol_name(signature.first, "define");
-                std::vector<Datum> body(form.begin() + 2, form.end());
-                std::vector<Datum> lambda{make_symbol("lambda"), signature.second};
+                std::vector body(form.begin() + 2, form.end());
+                std::vector lambda{make_symbol("lambda"), signature.second};
                 lambda.insert(lambda.end(), body.begin(), body.end());
                 expression = make_list(lambda);
             } else {
-                throw Incorrect_Form("define expects an identifier or function signature",
-                                     Position::Analyzer);
+                throw Incorrect_Form("define expects an identifier or function signature",Position::Analyzer);
             }
 
             if (env.resolve(name).first == 0)
-                throw Double_Definition("Variable " + name + " is already defined",
-                                        Position::Analyzer);
+                throw Double_Definition("Variable " + name + " is already defined",Position::Analyzer);
             env.add(name);
             try {
-                auto analyzed_value = analyze(expression, env).root;
-                return ASTNode(std::make_shared<DefNode>(
-                    name, std::move(analyzed_value), env));
+                auto analyzed_value = analyze(expression, env);
+                return {
+                    new DefNode(
+                name, std::move(analyzed_value), env)
+                };
             } catch (...) {
                 env.remove_last();
                 throw;
@@ -339,15 +324,14 @@ namespace Analyzer {
                                      Position::Analyzer);
             const std::string name = symbol_name(form[1], "set!");
             return ASTNode(std::make_shared<SetNode>(
-                name, analyze(form[2], env).root, env));
+                name, analyze(form[2], env), env));
         }
 
-        auto function = analyze(form[0], env).root;
-        std::vector<std::shared_ptr<ASTNodeBase>> arguments;
+        auto function = analyze(form[0], env);
+        std::vector<ASTNode> arguments;
         arguments.reserve(form.size() - 1);
         for (size_t i = 1; i < form.size(); ++i)
-            arguments.push_back(analyze(form[i], env).root);
-        return ASTNode(std::make_shared<CallNode>(
-            std::move(function), std::move(arguments)));
+            arguments.push_back(analyze(form[i], env));
+        return {new CallNode(std::move(function), std::move(arguments))};
     }
 }

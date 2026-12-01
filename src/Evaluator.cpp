@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <iostream>
 #include <numeric>
+#include <ranges>
 #include <sstream>
 #include <utility>
 
@@ -44,13 +45,15 @@ namespace {
         if (value.denominator == 1) {
             if (value.numerator < INT32_MIN || value.numerator > INT32_MAX)
                 throw Evaluator_Error("Integer result is out of range");
-            return Datum(new IntegerDatum(static_cast<int>(value.numerator)));
+            return {new IntegerDatum(static_cast<int>(value.numerator))};
         }
         if (value.numerator < INT32_MIN || value.numerator > INT32_MAX ||
             value.denominator > INT32_MAX)
             throw Evaluator_Error("Rational result is out of range");
-        return Datum(new RationalNumberDatum({
-            static_cast<int>(value.numerator), static_cast<int>(value.denominator)}));
+        return {
+            new RationalNumberDatum({
+        static_cast<int>(value.numerator), static_cast<int>(value.denominator)})
+        };
     }
 
     void require_arity(const std::string& name, const std::vector<Datum>& args,
@@ -63,7 +66,7 @@ namespace {
     Datum make_list(const std::vector<Datum>& values)
     {
         Datum result(NilAccessor::nil_datum());
-        for (auto value = values.rbegin(); value != values.rend(); ++value)
+        for (auto value :values|std::ranges::views::reverse)
             result = Datum(new PairDatum({*value, result}));
         return result;
     }
@@ -79,7 +82,7 @@ namespace {
     Datum primitive(const std::string& name,
                     std::function<Datum(const std::vector<Datum>&)> function)
     {
-        return Datum(new Evaluator::PrimitiveProcedure(name, std::move(function)));
+        return {new Evaluator::PrimitiveProcedure(name, std::move(function))};
     }
 
     Datum run(Evaluator::EvalResult result)
@@ -98,16 +101,14 @@ namespace {
 }
 
 namespace Evaluator {
+    using namespace AST;
     EvalResult::EvalResult(Datum value) : result(std::move(value)) {}
     EvalResult::EvalResult(TailCall call) : result(std::move(call)) {}
-
     EvalResult EvalResult::tail_call(Datum procedure, std::vector<Datum> arguments,
-                                     std::shared_ptr<Frame::Env> environment)
+                                     std::shared_ptr<Env> environment)
     {
-        return TailCall{std::move(procedure), std::move(arguments),
-                        std::move(environment)};
+        return TailCall{std::move(procedure), std::move(arguments),std::move(environment)};
     }
-
     ProcedureDatum::ProcedureDatum(Datum_Type type) : DatumBase(type) {}
 
     void ProcedureDatum::write(std::ostream& out) const
@@ -121,27 +122,26 @@ namespace Evaluator {
           function(std::move(function)) {}
 
     EvalResult PrimitiveProcedure::apply(const std::vector<Datum>& arguments,
-                                         Frame::Env&) const
+                                         Env&) const
     {
         return function(arguments);
     }
-
     ClosureProcedure::ClosureProcedure(
         std::vector<std::string> parameters, std::optional<std::string> rest_parameter,
-        std::vector<std::shared_ptr<AST::ASTNodeBase>> body,
-        std::shared_ptr<Frame::Env> captured_environment)
+        std::vector<ASTNode> body,
+        std::shared_ptr<Env> captured_environment)
         : ProcedureDatum(Datum_Type::D_Closure), parameters(std::move(parameters)),
           rest_parameter(std::move(rest_parameter)), body(std::move(body)),
           captured_environment(std::move(captured_environment)) {}
 
     EvalResult ClosureProcedure::apply(const std::vector<Datum>& arguments,
-                                       Frame::Env&) const
+                                       Env&) const
     {
         if ((!rest_parameter && arguments.size() != parameters.size()) ||
             (rest_parameter && arguments.size() < parameters.size()))
             throw Evaluator_Error("Procedure called with the wrong number of arguments");
 
-        auto call_environment = std::make_shared<Frame::Env>(captured_environment);
+        auto call_environment = std::make_shared<Env>(captured_environment);
         for (size_t i = 0; i < parameters.size(); ++i)
             call_environment->add(arguments[i]);
         if (rest_parameter) {
@@ -151,17 +151,17 @@ namespace Evaluator {
         }
 
         for (size_t i = 0; i + 1 < body.size(); ++i)
-            (void)Evaluator::evaluate(*body[i], *call_environment);
+            (void)evaluate(*body[i], *call_environment);
         return body.back()->eval(*call_environment, true);
     }
 
-    Datum evaluate(const AST::ASTNodeBase& expression, Frame::Env& environment,
+    Datum evaluate(const ASTNodeBase& expression, Env& environment,
                    bool tail_position)
     {
         return run(expression.eval(environment, tail_position));
     }
 
-    Datum apply(const Datum& procedure, const std::vector<Datum>& arguments, Frame::Env& env)
+    Datum apply(const Datum& procedure, const std::vector<Datum>& arguments,Env& env)
     {
         if (procedure.getType() != Datum_Type::D_Primitive &&
             procedure.getType() != Datum_Type::D_Closure)

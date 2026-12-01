@@ -193,7 +193,7 @@ namespace Lexer
             throw Invalid_Token("Denominator cannot be zero in rational number: " + number);
 
         const int64_t divisor = std::gcd(numerator, denominator);
-        return std::pair<int, int>{
+        return std::pair{
             static_cast<int>(numerator / divisor),
             static_cast<int>(denominator / divisor)};
     }
@@ -310,16 +310,14 @@ namespace Reader
             {
                 if (std::holds_alternative<int>(number_result.value()))
                 {
-                    return Datum{new IntegerDatum(std::get<int>(number_result.value()))};
+                    return {new IntegerDatum(std::get<int>(number_result.value()))};
                 }
-                else
-                {
-                    return Datum{new RationalNumberDatum(std::get<std::pair<int,int>>(number_result.value()))};
-                }
+                return {new RationalNumberDatum(
+                    std::get<std::pair<int, int>>(number_result.value()))};
             }
             else if (validSymbol(token))
             {
-                return Datum{new SymbolDatum(token)};
+                return {new SymbolDatum(token)};
             }
             throw Invalid_Token("Invalid atom: " + token);
         }

@@ -55,6 +55,15 @@ namespace {
         expect_integer(evaluate("(counter)", expander, compile_environment, *environment),
                        2, "Captured mutation must persist between calls");
 
+        (void)evaluate("(define delayed-add "
+                       "(lambda (x) (+ x 1)))",
+                       expander, compile_environment, *environment);
+        for (int i = 0; i < 1000; ++i)
+            (void)evaluate("(+ 1 2)", expander, compile_environment, *environment);
+        expect_integer(evaluate("(delayed-add 41)", expander,
+                                compile_environment, *environment),
+                       42, "Closure body must outlive the AST used to create it");
+
         expect_integer(evaluate("((lambda (x) ((lambda (y) (+ x y)) 4)) 3)",
                                 expander, compile_environment, *environment),
                        7, "Nested closures must use lexical rather than dynamic scope");
