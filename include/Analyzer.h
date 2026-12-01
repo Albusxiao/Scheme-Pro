@@ -2,6 +2,7 @@
 #define SCHEME_PRO_ANALYZER_H
 
 #include "Datum.h"
+#include "Evaluator.h"
 #include "Frame.h"
 
 #include <memory>
@@ -16,7 +17,7 @@ namespace AST {
     class ASTNodeBase {
     public:
         virtual ~ASTNodeBase() = default;
-        virtual Datum eval(Env&) const = 0;
+        virtual Evaluator::EvalResult eval(Env&, bool tail_position) const = 0;
     };
 
     class ASTNode {
@@ -33,7 +34,7 @@ namespace AST {
         Datum value;
     public:
         explicit LiteralNode(Datum);
-        Datum eval(Env&) const override;
+        Evaluator::EvalResult eval(Env&, bool) const override;
     };
 
     class VariableNode : public ASTNodeBase {
@@ -42,7 +43,7 @@ namespace AST {
         std::string var_name;
     public:
         VariableNode(const std::string&, CompileEnv&);
-        Datum eval(Env&) const override;
+        Evaluator::EvalResult eval(Env&, bool) const override;
     };
 
     class IfNode : public ASTNodeBase {
@@ -52,7 +53,7 @@ namespace AST {
     public:
         IfNode(std::shared_ptr<ASTNodeBase>, std::shared_ptr<ASTNodeBase>,
                std::shared_ptr<ASTNodeBase>);
-        Datum eval(Env&) const override;
+        Evaluator::EvalResult eval(Env&, bool) const override;
     };
 
     class DefNode : public ASTNodeBase {
@@ -62,14 +63,14 @@ namespace AST {
         std::shared_ptr<ASTNodeBase> value;
     public:
         DefNode(std::string, std::shared_ptr<ASTNodeBase>, CompileEnv&);
-        Datum eval(Env&) const override;
+        Evaluator::EvalResult eval(Env&, bool) const override;
     };
 
     class QuoteNode : public ASTNodeBase {
         Datum value;
     public:
         explicit QuoteNode(Datum);
-        Datum eval(Env&) const override;
+        Evaluator::EvalResult eval(Env&, bool) const override;
     };
 
     class SetNode : public ASTNodeBase {
@@ -79,7 +80,7 @@ namespace AST {
         std::shared_ptr<ASTNodeBase> value;
     public:
         SetNode(std::string, std::shared_ptr<ASTNodeBase>, CompileEnv&);
-        Datum eval(Env&) const override;
+        Evaluator::EvalResult eval(Env&, bool) const override;
     };
 
     class CallNode : public ASTNodeBase {
@@ -88,7 +89,7 @@ namespace AST {
     public:
         CallNode(std::shared_ptr<ASTNodeBase>,
                  std::vector<std::shared_ptr<ASTNodeBase>>);
-        Datum eval(Env&) const override;
+        Evaluator::EvalResult eval(Env&, bool) const override;
     };
 
     class LambdaNode : public ASTNodeBase {
@@ -98,14 +99,14 @@ namespace AST {
     public:
         LambdaNode(std::vector<std::string>, std::optional<std::string>,
                    std::vector<std::shared_ptr<ASTNodeBase>>);
-        Datum eval(Env&) const override;
+        Evaluator::EvalResult eval(Env&, bool) const override;
     };
 
     class SequenceNode : public ASTNodeBase {
         std::vector<std::shared_ptr<ASTNodeBase>> expressions;
     public:
         explicit SequenceNode(std::vector<std::shared_ptr<ASTNodeBase>>);
-        Datum eval(Env&) const override;
+        Evaluator::EvalResult eval(Env&, bool) const override;
     };
 }
 

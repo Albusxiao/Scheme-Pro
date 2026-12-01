@@ -51,7 +51,7 @@ int main()
 
             expander.register_aliases(compile_environment);
             const auto expression = Analyzer::analyze(*expanded, compile_environment);
-            const auto result = expression->eval(*runtime_environment);
+            const auto result = Evaluator::evaluate(*expression.get(), *runtime_environment, true);
             if (result.getType() != Datum_Utility::Datum_Type::D_Void) {
                 result.base->write(std::cout);
                 std::cout << '\n';

@@ -126,7 +126,7 @@ namespace {
                         expression = *expanded;
                     }
                     const auto ast = Analyzer::analyze(expression, compile_environment);
-                    write_result(ast->eval(*environment));
+                    write_result(Evaluator::evaluate(*ast.get(), *environment, true));
                 } catch (const std::exception&) {
                     write_error();
                 }

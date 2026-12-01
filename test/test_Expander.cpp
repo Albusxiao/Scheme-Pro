@@ -34,7 +34,8 @@ namespace {
         }
         if (!expanded) return 0;
         expander.register_aliases(compile_environment);
-        const auto result = Analyzer::analyze(*expanded, compile_environment).get()->eval(environment);
+        const auto ast = Analyzer::analyze(*expanded, compile_environment);
+        const auto result = Evaluator::evaluate(*ast, environment, true);
         check(result.getType() == Datum_Type::D_Integer, "Expected integer result from " + source);
         return std::static_pointer_cast<IntegerDatum>(result.base)->value;
     }
@@ -110,8 +111,8 @@ namespace {
         Frame::CompileEnv compile_environment;
         auto environment = Evaluator::make_global_environment(compile_environment);
         expander.register_aliases(compile_environment);
-        const auto result =
-            Analyzer::analyze(*expanded, compile_environment).get()->eval(*environment);
+        const auto ast = Analyzer::analyze(*expanded, compile_environment);
+        const auto result = Evaluator::evaluate(*ast, *environment, true);
         check(result.getType() == Datum_Type::D_Pair,
               "Nested ellipsis result must be a list of rows");
         const auto rows = std::static_pointer_cast<PairDatum>(result.base)->value;

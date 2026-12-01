@@ -1,4 +1,4 @@
 ; GROUP: 03-lambda-and-closures
 ; NAME: wrong-arity
-; EXPECT-ERROR: Arity_Error
+; EXPECT-ERROR: Procedure called with the wrong number of arguments
 ((lambda (x) x))

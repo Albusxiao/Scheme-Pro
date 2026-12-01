@@ -81,9 +81,33 @@ namespace {
     {
         return Datum(new Evaluator::PrimitiveProcedure(name, std::move(function)));
     }
+
+    Datum run(Evaluator::EvalResult result)
+    {
+        while (std::holds_alternative<Evaluator::TailCall>(result.result)) {
+            auto call = std::get<Evaluator::TailCall>(std::move(result.result));
+            if (call.procedure.getType() != Datum_Type::D_Primitive &&
+                call.procedure.getType() != Datum_Type::D_Closure)
+                throw Evaluator_Error("Attempted to call a non-procedure");
+            const auto callable =
+                std::static_pointer_cast<Evaluator::ProcedureDatum>(call.procedure.base);
+            result = callable->apply(call.arguments, *call.environment);
+        }
+        return std::get<Datum>(std::move(result.result));
+    }
 }
 
 namespace Evaluator {
+    EvalResult::EvalResult(Datum value) : result(std::move(value)) {}
+    EvalResult::EvalResult(TailCall call) : result(std::move(call)) {}
+
+    EvalResult EvalResult::tail_call(Datum procedure, std::vector<Datum> arguments,
+                                     std::shared_ptr<Frame::Env> environment)
+    {
+        return TailCall{std::move(procedure), std::move(arguments),
+                        std::move(environment)};
+    }
+
     ProcedureDatum::ProcedureDatum(Datum_Type type) : DatumBase(type) {}
 
     void ProcedureDatum::write(std::ostream& out) const
@@ -96,7 +120,8 @@ namespace Evaluator {
         : ProcedureDatum(Datum_Type::D_Primitive), name(std::move(name)),
           function(std::move(function)) {}
 
-    Datum PrimitiveProcedure::apply(const std::vector<Datum>& arguments, Frame::Env&) const
+    EvalResult PrimitiveProcedure::apply(const std::vector<Datum>& arguments,
+                                         Frame::Env&) const
     {
         return function(arguments);
     }
@@ -109,7 +134,8 @@ namespace Evaluator {
           rest_parameter(std::move(rest_parameter)), body(std::move(body)),
           captured_environment(std::move(captured_environment)) {}
 
-    Datum ClosureProcedure::apply(const std::vector<Datum>& arguments, Frame::Env&) const
+    EvalResult ClosureProcedure::apply(const std::vector<Datum>& arguments,
+                                       Frame::Env&) const
     {
         if ((!rest_parameter && arguments.size() != parameters.size()) ||
             (rest_parameter && arguments.size() < parameters.size()))
@@ -124,10 +150,15 @@ namespace Evaluator {
             call_environment->add(make_list(rest));
         }
 
-        Datum result(new VoidDatum());
-        for (const auto& expression : body)
-            result = expression->eval(*call_environment);
-        return result;
+        for (size_t i = 0; i + 1 < body.size(); ++i)
+            (void)Evaluator::evaluate(*body[i], *call_environment);
+        return body.back()->eval(*call_environment, true);
+    }
+
+    Datum evaluate(const AST::ASTNodeBase& expression, Frame::Env& environment,
+                   bool tail_position)
+    {
+        return run(expression.eval(environment, tail_position));
     }
 
     Datum apply(const Datum& procedure, const std::vector<Datum>& arguments, Frame::Env& env)
@@ -136,7 +167,7 @@ namespace Evaluator {
             procedure.getType() != Datum_Type::D_Closure)
             throw Evaluator_Error("Attempted to call a non-procedure");
         const auto callable = std::static_pointer_cast<ProcedureDatum>(procedure.base);
-        return callable->apply(arguments, env);
+        return run(callable->apply(arguments, env));
     }
 
     std::shared_ptr<Frame::Env> make_global_environment(Frame::CompileEnv& compile_env)

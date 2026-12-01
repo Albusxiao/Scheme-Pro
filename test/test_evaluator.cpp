@@ -29,7 +29,8 @@ namespace {
         auto expanded = expander.expand_top_level(read(source));
         if (!expanded) return Datum(new VoidDatum());
         expander.register_aliases(compile_environment);
-        return Analyzer::analyze(*expanded, compile_environment).get()->eval(environment);
+        const auto ast = Analyzer::analyze(*expanded, compile_environment);
+        return Evaluator::evaluate(*ast, environment, true);
     }
 
     void expect_integer(const Datum& value, int expected, const std::string& message)
@@ -101,6 +102,49 @@ namespace {
         }
         check(rejected, "Procedure arity mismatches must report an error");
     }
+
+    void test_proper_tail_calls()
+    {
+        Expander::Expander expander;
+        Frame::CompileEnv compile_environment;
+        auto environment = Evaluator::make_global_environment(compile_environment);
+
+        (void)evaluate(
+            "(define-syntax tail-if "
+            "(syntax-rules () "
+            "((tail-if test result alternative) (if test result alternative))))",
+            expander, compile_environment, *environment);
+        (void)evaluate(
+            "(define tail-loop "
+            "(lambda (n) (tail-if (= n 0) 23 (tail-loop (- n 1)))))",
+            expander, compile_environment, *environment);
+        expect_integer(evaluate("(tail-loop 200000)", expander,
+                                compile_environment, *environment),
+                       23, "Deep macro-expanded conditional tail calls must not grow the C++ stack");
+
+        const auto mutual_result = evaluate(
+            "(letrec ((even-loop "
+            "          (lambda (n) "
+            "            (if (= n 0) #t "
+            "                (begin (set! n (- n 1)) (odd-loop n))))) "
+            "         (odd-loop "
+            "          (lambda (n) "
+            "            (if (= n 0) #f "
+            "                (begin (set! n (- n 1)) (even-loop n)))))) "
+            "  (even-loop 200000))",
+            expander, compile_environment, *environment);
+        check(mutual_result.getType() == Datum_Type::D_Boolean &&
+                  std::static_pointer_cast<BooleanDatum>(mutual_result.base)->value,
+              "Deep mutual tail calls through begin must preserve results");
+
+        expect_integer(evaluate(
+                           "(letrec ((sum "
+                           "          (lambda (n) "
+                           "            (if (= n 0) 0 (+ n (sum (- n 1))))))) "
+                           "  (sum 100))",
+                           expander, compile_environment, *environment),
+                       5050, "Non-tail recursive calls must retain their ordinary semantics");
+    }
 }
 
 int main()
@@ -108,6 +152,7 @@ int main()
     try {
         test_closures_and_lexical_scope();
         test_primitives_and_errors();
+        test_proper_tail_calls();
     } catch (const std::exception& error) {
         std::cerr << "Evaluator test failed: " << error.what() << '\n';
         return 1;

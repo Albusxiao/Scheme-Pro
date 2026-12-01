@@ -1,4 +1,4 @@
 ; GROUP: 10-error-categories
 ; NAME: unbound-variable
-; EXPECT-ERROR: Unbound_Variable_Error
+; EXPECT-ERROR: Unbound variable: missing-name
 missing-name

@@ -74,7 +74,8 @@ def build_cases() -> list[Case]:
         ("rest-only-parameter", "((lambda args (car args)) 8 9)", "8", False),
         ("dotted-rest-parameter",
          "((lambda (first . rest) (car rest)) 8 9 10)", "9", False),
-        ("wrong-arity", "((lambda (x) x))", "Arity_Error", True),
+        ("wrong-arity", "((lambda (x) x))",
+         "Procedure called with the wrong number of arguments", True),
     ]:
         add(group, name, source, expected, is_error)
 
@@ -169,12 +170,12 @@ def build_cases() -> list[Case]:
 
     group = "10-error-categories"
     for name, source, category in [
-        ("car-type-error", "(car 1)", "Type_Error"),
-        ("numeric-type-error", "(+ 1 #t)", "Type_Error"),
-        ("primitive-arity-error", "(car)", "Arity_Error"),
-        ("unbound-variable", "missing-name", "Unbound_Variable_Error"),
-        ("malformed-if", "(if #t 1 2 3)", "Incorrect_Form"),
-        ("division-by-zero", "(/ 1 0)", "Division_By_Zero"),
+        ("car-type-error", "(car 1)", "car expects a pair"),
+        ("numeric-type-error", "(+ 1 #t)", "Expected a number"),
+        ("primitive-arity-error", "(car)", "car: wrong number of arguments"),
+        ("unbound-variable", "missing-name", "Unbound variable: missing-name"),
+        ("malformed-if", "(if #t 1 2 3)", "if expects two or three operands"),
+        ("division-by-zero", "(/ 1 0)", "Division by zero"),
     ]:
         add(group, name, source, category, True)
 
@@ -327,13 +328,14 @@ def build_cases() -> list[Case]:
         ("octal-radix-literal", "#o17", "15", False),
         ("hexadecimal-radix-literal", "#xFF", "255", False),
         ("decimal-radix-literal", "#d12", "12", False),
-        ("negating-minimum-integer", "(- -2147483648)", "Range_Error", True),
+        ("negating-minimum-integer", "(- -2147483648)",
+         "Integer result is out of range", True),
         ("positive-integer-out-of-range", "2147483648", "Reader error", True),
         ("negative-integer-out-of-range", "-2147483649", "Reader error", True),
         ("rational-denominator-out-of-range", "1/2147483648", "Reader error", True),
         ("checked-intermediate-overflow",
          "(+ -2147483648/2147483647 -2147483648/2147483647)",
-         "Range_Error", True),
+         "Rational result is out of range", True),
     ]:
         add(group, name, source, expected, is_error)
 
@@ -405,17 +407,18 @@ def build_cases() -> list[Case]:
         add(group, name, source, expected)
 
     group = "17-repl-error-recovery"
-    for name, source, category, expected_output in [
-        ("continues-after-evaluator-error", "(car 1)\n(+ 2 3)", "Type_Error", "5"),
+    for name, source, message, expected_output in [
+        ("continues-after-evaluator-error", "(car 1)\n(+ 2 3)",
+         "car expects a pair", "5"),
         ("continues-after-analyzer-error", "(if #t 1 2 3)\n6",
-         "Incorrect_Form", "6"),
+         "if expects two or three operands", "6"),
         ("continues-after-unbound-name", "unbound-in-test\n7",
-         "Unbound_Variable_Error", "7"),
+         "Unbound variable: unbound-in-test", "7"),
         ("continues-after-failed-macro",
          "(define-syntax one (syntax-rules () ((one) 1)))\n(one bad)\n8",
-         "Expander error", "8"),
+         "No syntax-rules pattern matched one:", "8"),
     ]:
-        add(group, name, source, category, True, expected_output)
+        add(group, name, source, message, True, expected_output)
 
     group = "18-output-primitives"
     for name, source, expected in [
@@ -524,7 +527,7 @@ def run_case(executable: Path, path: Path) -> tuple[bool, str]:
         )
 
     if expectation not in stderr:
-        return False, f"expected error category {expectation!r}; stderr {stderr!r}"
+        return False, f"expected error message containing {expectation!r}; stderr {stderr!r}"
     if expected_output is not None and stdout != expected_output:
         return False, f"expected stdout {expected_output!r}; got {stdout!r}"
     if expected_output is None and stdout:

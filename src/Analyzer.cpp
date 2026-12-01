@@ -100,7 +100,7 @@ namespace AST {
     ASTNodeBase* ASTNode::get() const { return root.get(); }
 
     LiteralNode::LiteralNode(Datum value) : value(std::move(value)) {}
-    Datum LiteralNode::eval(Env&) const { return value; }
+    Evaluator::EvalResult LiteralNode::eval(Env&, bool) const { return value; }
 
     VariableNode::VariableNode(const std::string& name, CompileEnv& env)
         : var_name(name)
@@ -112,7 +112,10 @@ namespace AST {
         index = address.second;
     }
 
-    Datum VariableNode::eval(Env& env) const { return env.get(depth, index); }
+    Evaluator::EvalResult VariableNode::eval(Env& env, bool) const
+    {
+        return env.get(depth, index);
+    }
 
     IfNode::IfNode(std::shared_ptr<ASTNodeBase> cond,
                    std::shared_ptr<ASTNodeBase> then_branch,
@@ -120,12 +123,13 @@ namespace AST {
         : condition(std::move(cond)), thenBranch(std::move(then_branch)),
           elseBranch(std::move(else_branch)) {}
 
-    Datum IfNode::eval(Env& env) const
+    Evaluator::EvalResult IfNode::eval(Env& env, bool tail_position) const
     {
-        const Datum test = condition->eval(env);
+        const Datum test = Evaluator::evaluate(*condition, env);
         const bool false_value = test.getType() == Datum_Type::D_Boolean &&
             !std::static_pointer_cast<BooleanDatum>(test.base)->value;
-        return false_value ? elseBranch->eval(env) : thenBranch->eval(env);
+        return false_value ? elseBranch->eval(env, tail_position)
+                           : thenBranch->eval(env, tail_position);
     }
 
     DefNode::DefNode(std::string name, std::shared_ptr<ASTNodeBase> value,
@@ -140,15 +144,15 @@ namespace AST {
         index = address.second;
     }
 
-    Datum DefNode::eval(Env& env) const
+    Evaluator::EvalResult DefNode::eval(Env& env, bool) const
     {
-        Datum result = value->eval(env);
+        Datum result = Evaluator::evaluate(*value, env);
         env.set(depth, index, result);
         return Datum(new VoidDatum());
     }
 
     QuoteNode::QuoteNode(Datum value) : value(std::move(value)) {}
-    Datum QuoteNode::eval(Env&) const { return value; }
+    Evaluator::EvalResult QuoteNode::eval(Env&, bool) const { return value; }
 
     SetNode::SetNode(std::string name, std::shared_ptr<ASTNodeBase> value,
                      CompileEnv& env)
@@ -162,9 +166,9 @@ namespace AST {
         index = address.second;
     }
 
-    Datum SetNode::eval(Env& env) const
+    Evaluator::EvalResult SetNode::eval(Env& env, bool) const
     {
-        Datum result = value->eval(env);
+        Datum result = Evaluator::evaluate(*value, env);
         env.set(depth, index, result);
         return Datum(new VoidDatum());
     }
@@ -173,13 +177,16 @@ namespace AST {
                        std::vector<std::shared_ptr<ASTNodeBase>> arguments)
         : function(std::move(function)), arguments(std::move(arguments)) {}
 
-    Datum CallNode::eval(Env& env) const
+    Evaluator::EvalResult CallNode::eval(Env& env, bool tail_position) const
     {
-        Datum procedure = function->eval(env);
+        Datum procedure = Evaluator::evaluate(*function, env);
         std::vector<Datum> values;
         values.reserve(arguments.size());
         for (const auto& argument : arguments)
-            values.push_back(argument->eval(env));
+            values.push_back(Evaluator::evaluate(*argument, env));
+        if (tail_position)
+            return Evaluator::EvalResult::tail_call(
+                std::move(procedure), std::move(values), env.shared_from_this());
         return Evaluator::apply(procedure, values, env);
     }
 
@@ -189,7 +196,7 @@ namespace AST {
         : parameters(std::move(parameters)), rest_parameter(std::move(rest_parameter)),
           body(std::move(body)) {}
 
-    Datum LambdaNode::eval(Env& env) const
+    Evaluator::EvalResult LambdaNode::eval(Env& env, bool) const
     {
         return Datum(new Evaluator::ClosureProcedure(
             parameters, rest_parameter, body, env.shared_from_this()));
@@ -198,11 +205,14 @@ namespace AST {
     SequenceNode::SequenceNode(std::vector<std::shared_ptr<ASTNodeBase>> expressions)
         : expressions(std::move(expressions)) {}
 
-    Datum SequenceNode::eval(Env& env) const
+    Evaluator::EvalResult SequenceNode::eval(Env& env, bool tail_position) const
     {
         Datum result(new VoidDatum());
-        for (const auto& expression : expressions)
-            result = expression->eval(env);
+        for (size_t i = 0; i < expressions.size(); ++i) {
+            if (i + 1 == expressions.size())
+                return expressions[i]->eval(env, tail_position);
+            result = Evaluator::evaluate(*expressions[i], env);
+        }
         return result;
     }
 }

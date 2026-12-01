@@ -8,6 +8,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace AST {
@@ -17,11 +18,27 @@ namespace AST {
 namespace Evaluator {
     using namespace Datum_Utility;
 
+    struct TailCall {
+        Datum procedure;
+        std::vector<Datum> arguments;
+        std::shared_ptr<Frame::Env> environment;
+    };
+
+    class EvalResult {
+    public:
+        std::variant<Datum, TailCall> result;
+
+        EvalResult(Datum);
+        EvalResult(TailCall);
+        static EvalResult tail_call(Datum, std::vector<Datum>,
+                                    std::shared_ptr<Frame::Env>);
+    };
+
     class ProcedureDatum : public DatumBase {
     public:
         explicit ProcedureDatum(Datum_Type);
         void write(std::ostream&) const override;
-        virtual Datum apply(const std::vector<Datum>&, Frame::Env&) const = 0;
+        virtual EvalResult apply(const std::vector<Datum>&, Frame::Env&) const = 0;
     };
 
     class PrimitiveProcedure : public ProcedureDatum {
@@ -29,7 +46,7 @@ namespace Evaluator {
         std::function<Datum(const std::vector<Datum>&)> function;
     public:
         PrimitiveProcedure(std::string, std::function<Datum(const std::vector<Datum>&)>);
-        Datum apply(const std::vector<Datum>&, Frame::Env&) const override;
+        EvalResult apply(const std::vector<Datum>&, Frame::Env&) const override;
     };
 
     class ClosureProcedure : public ProcedureDatum {
@@ -41,9 +58,10 @@ namespace Evaluator {
         ClosureProcedure(std::vector<std::string>, std::optional<std::string>,
                          std::vector<std::shared_ptr<AST::ASTNodeBase>>,
                          std::shared_ptr<Frame::Env>);
-        Datum apply(const std::vector<Datum>&, Frame::Env&) const override;
+        EvalResult apply(const std::vector<Datum>&, Frame::Env&) const override;
     };
 
+    Datum evaluate(const AST::ASTNodeBase&, Frame::Env&, bool tail_position = false);
     Datum apply(const Datum&, const std::vector<Datum>&, Frame::Env&);
     std::shared_ptr<Frame::Env> make_global_environment(Frame::CompileEnv&);
 }
