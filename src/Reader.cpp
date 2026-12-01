@@ -38,7 +38,7 @@ namespace Lexer
      * @brief Validates if the given symbol is a valid identifier according to the rules of the Scheme language.
      * @param symbol The symbol to validate.
      * @return True if the symbol is valid, false otherwise.
-     * @throws Tokenizing_Error If the symbol is invalid.
+     * @throws Invalid_Toekn If the symbol is invalid.
      */
     bool validSymbol(const std::string& symbol)
     {
@@ -47,13 +47,13 @@ namespace Lexer
         if (CharSets::is_peculiar_identifier(symbol[0]))
         {
             if (symbol.length() == 1)return true;
-            else throw Tokenizing_Error("Peculiar identifier can only be a single character: " + symbol);
+            else throw Invalid_Token("Peculiar identifier can only be a single character: " + symbol);
         }
-        if (!CharSets::is_initial(symbol[0]))throw Tokenizing_Error("Invalid initial character in identifier: " + symbol);
+        if (!CharSets::is_initial(symbol[0]))throw Invalid_Token("Invalid initial character in identifier: " + symbol);
         for (auto& ch:symbol | std::views::drop(1))
         {
             if (CharSets::is_special_subsequent(ch)||CharSets::is_digit(ch)||CharSets::is_initial(ch))continue;
-            else throw Tokenizing_Error("Invalid initial character in identifier: " + symbol);
+            else throw Invalid_Token("Invalid initial character in identifier: " + symbol);
         }
         return true;
     }

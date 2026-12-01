@@ -39,10 +39,6 @@ namespace SchemeException
     public:
         Reader_Error(const std::string&,std::optional<Position> ={});
     };
-    class Tokenizing_Error:public Reader_Error
-    {
-        using Reader_Error::Reader_Error;
-    };
     class Unexpected_Token:public Reader_Error
     {
         using Reader_Error::Reader_Error;
@@ -75,6 +71,10 @@ namespace SchemeException
     class Evaluator_Error:public std::runtime_error
     {
         using std::runtime_error::runtime_error;
+    };
+    class Unexpected_Type:public Evaluator_Error
+    {
+        using Evaluator_Error::Evaluator_Error;
     };
 
     class Expander_Error:public std::runtime_error

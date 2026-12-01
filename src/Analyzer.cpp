@@ -10,7 +10,12 @@
 namespace {
     using namespace Datum_Utility;
     using namespace SchemeException;
-
+    /**
+     * @brief Extracts the elements of a proper list from a Datum.(Paired form)
+     * @param list The Datum representing the list.
+     * @return A vector containing the elements of the list.
+     * @throws Incorrect_Form If the Datum is not a proper list.
+     */
     std::vector<Datum> list_elements(const Datum& list, const std::string& form)
     {
         std::vector<Datum> result;
@@ -24,7 +29,13 @@ namespace {
             throw Incorrect_Form(form + " must be a proper list", Position::Analyzer);
         return result;
     }
-
+    /**
+     * @brief Extracts the name of a symbol from a Datum.
+     * @param datum The Datum representing the symbol.
+     * @param form The name of the form being analyzed (for error reporting).
+     * @return The name of the symbol as a string.
+     * @throws Incorrect_Form If the Datum is not a symbol.
+     */
     std::string symbol_name(const Datum& datum, const std::string& form)
     {
         if (datum.getType() != Datum_Type::D_Symbol)
@@ -34,7 +45,7 @@ namespace {
 
     Datum make_symbol(const std::string& name)
     {
-        return Datum(new SymbolDatum(name));
+        return {new SymbolDatum(name)};
     }
 
     Datum make_list(const std::vector<Datum>& items)
@@ -94,7 +105,6 @@ namespace {
 
 namespace AST {
     ASTNode::ASTNode(std::shared_ptr<ASTNodeBase> value) : root(std::move(value)) {}
-    ASTNode::ASTNode(std::unique_ptr<ASTNodeBase> value) : root(std::move(value)) {}
     ASTNodeBase* ASTNode::operator->() const { return root.get(); }
     ASTNodeBase& ASTNode::operator*() const { return *root; }
     ASTNodeBase* ASTNode::get() const { return root.get(); }
