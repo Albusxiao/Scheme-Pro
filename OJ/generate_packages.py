@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
+import math
 import re
 import subprocess
 from dataclasses import dataclass
@@ -1036,6 +1038,797 @@ def build_additional_integration_cases() -> list[Case]:
     return cases
 
 
+@dataclass(frozen=True)
+class SchemeSymbol:
+    name: str
+
+
+def scheme_literal(value: object) -> str:
+    if isinstance(value, SchemeSymbol):
+        return value.name
+    if isinstance(value, bool):
+        return "#t" if value else "#f"
+    if isinstance(value, Fraction):
+        return (
+            str(value.numerator) if value.denominator == 1
+            else f"{value.numerator}/{value.denominator}"
+        )
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, list):
+        return "(" + " ".join(scheme_literal(item) for item in value) + ")"
+    raise TypeError(f"Unsupported Scheme test datum: {value!r}")
+
+
+def make_algorithm_case(
+    index: int,
+    title: str,
+    group: str,
+    definitions: str,
+    procedure: str,
+    tests: list[tuple[object, object]],
+) -> Case:
+    test_data = "\n".join(f"    '{scheme_literal(value)}" for value, _ in tests)
+    source = (
+        definitions.strip()
+        + "\n\n(define test-inputs\n  (list\n"
+        + test_data
+        + "))\n\n"
+        + f"(map-values {procedure} test-inputs)"
+    )
+    expected = scheme_literal([result for _, result in tests])
+    return Case(group, f"challenge-{index:02d}-{title}", source, expected)
+
+
+def build_algorithm_challenge_cases() -> list[Case]:
+    map_definition = """
+(define (map-values function values)
+  (if (null? values)
+      '()
+      (cons (function (car values))
+            (map-values function (cdr values)))))
+"""
+
+    def number_lists(seed: int) -> list[list[int]]:
+        vectors = [[]]
+        for index in range(1, 70):
+            length = index % 9
+            vectors.append([
+                ((seed * 17 + index * 11 + offset * 7) % 31) - 15
+                for offset in range(length)
+            ])
+        vectors[3] = [seed, -seed, seed, 0, seed]
+        vectors[8] = list(range(8, -1, -1))
+        vectors[13] = [2, 2, 2, 2, -1, -1]
+        return vectors
+
+    def matrix_cases(seed: int) -> list[list[list[int]]]:
+        matrices = []
+        for index in range(1, 70):
+            rows = index % 4 + 1
+            columns = (index * 3 + seed) % 4 + 1
+            matrices.append([
+                [
+                    ((seed + index * 5 + row * 3 + column * 7) % 13) - 6
+                    for column in range(columns)
+                ]
+                for row in range(rows)
+            ])
+        matrices[0] = [[seed]]
+        matrices[1] = [[seed, 2, 3]]
+        matrices[2] = [[1], [2], [seed]]
+        return matrices
+
+    def nested_values(seed: int, depth: int = 0, index: int = 1) -> list:
+        if depth >= 3 or (seed + index) % 3 == 0:
+            return [((seed * 5 + index * 7) % 19) - 9,
+                    ((seed + index * 11) % 17) - 8]
+        return [
+            ((seed + index) % 13) - 6,
+            nested_values(seed + 1, depth + 1, index + 1),
+            [((seed * 3 + index) % 11) - 5],
+        ]
+
+    cases: list[Case] = []
+
+    vectors = number_lists(3)
+
+    def insertion(values):
+        result = []
+        for value in values:
+            position = 0
+            while position < len(result) and result[position] <= value:
+                position += 1
+            result.insert(position, value)
+        return result
+
+    cases.append(make_algorithm_case(
+        1, "stable-insertion-sort", "combinations",
+        map_definition + """
+(define (insert-number value sorted)
+  (if (null? sorted)
+      (list value)
+      (if (<= value (car sorted))
+          (cons value sorted)
+          (cons (car sorted) (insert-number value (cdr sorted))))))
+(define (insertion-sort values)
+  (if (null? values)
+      '()
+      (insert-number (car values) (insertion-sort (cdr values)))))
+""",
+        "insertion-sort", [(values, insertion(values)) for values in vectors],
+    ))
+
+    def merge_sorted(left, right):
+        if not left:
+            return right
+        if not right:
+            return left
+        if left[0] <= right[0]:
+            return [left[0]] + merge_sorted(left[1:], right)
+        return [right[0]] + merge_sorted(left, right[1:])
+
+    cases.append(make_algorithm_case(
+        2, "top-down-merge-sort", "combinations",
+        map_definition + """
+(define (first-half values)
+  (if (null? values)
+      '()
+      (if (null? (cdr values))
+          (list (car values))
+          (cons (car values) (first-half (cdr (cdr values)))))))
+(define (second-half values)
+  (if (null? values)
+      '()
+      (if (null? (cdr values))
+          '()
+          (cons (car (cdr values))
+                (second-half (cdr (cdr values)))))))
+(define (merge-ordered left right)
+  (if (null? left)
+      right
+      (if (null? right)
+          left
+          (if (<= (car left) (car right))
+              (cons (car left) (merge-ordered (cdr left) right))
+              (cons (car right) (merge-ordered left (cdr right)))))))
+(define (merge-sort values)
+  (if (null? values)
+      '()
+      (if (null? (cdr values))
+          values
+          (merge-ordered (merge-sort (first-half values))
+                         (merge-sort (second-half values))))))
+""",
+        "merge-sort",
+        [(values, sorted(values)) for values in number_lists(8)],
+    ))
+
+    cases.append(make_algorithm_case(
+        3, "recursive-quicksort", "combinations",
+        map_definition + """
+(define (partition-around pivot values)
+  (if (null? values)
+      (cons '() '())
+      ((lambda (parts)
+         (if (< (car values) pivot)
+             (cons (cons (car values) (car parts)) (cdr parts))
+             (cons (car parts) (cons (car values) (cdr parts)))))
+       (partition-around pivot (cdr values)))))
+(define (join-lists first second)
+  (if (null? first)
+      second
+      (cons (car first) (join-lists (cdr first) second))))
+(define (quick-sort values)
+  (if (null? values)
+      '()
+      ((lambda (parts)
+         (join-lists (quick-sort (car parts))
+                     (cons (car values) (quick-sort (cdr parts)))))
+       (partition-around (car values) (cdr values)))))
+""",
+        "quick-sort",
+        [(values, sorted(values)) for values in number_lists(14)],
+    ))
+
+    def gcd_pair(pair):
+        return math.gcd(pair[0], pair[1])
+
+    gcd_tests = [
+        ([a, b], gcd_pair([a, b]))
+        for index in range(69)
+        for a, b in [(
+            (index * 17 + 21) % 97 + 1,
+            (index * 29 + 35) % 89 + 1,
+        )]
+    ]
+    cases.append(make_algorithm_case(
+        4, "euclidean-gcd", "numbers",
+        map_definition + """
+(define (positive-remainder value divisor)
+  (if (< value divisor)
+      value
+      (positive-remainder (- value divisor) divisor)))
+(define (euclid left right)
+  (if (= right 0)
+      left
+      (euclid right (positive-remainder left right))))
+(define (gcd-input pair)
+  (euclid (car pair) (car (cdr pair))))
+""",
+        "gcd-input", gcd_tests,
+    ))
+
+    cases.append(make_algorithm_case(
+        5, "least-common-multiple", "numbers",
+        map_definition + """
+(define (positive-remainder value divisor)
+  (if (< value divisor)
+      value
+      (positive-remainder (- value divisor) divisor)))
+(define (euclid left right)
+  (if (= right 0)
+      left
+      (euclid right (positive-remainder left right))))
+(define (lcm-input pair)
+  (/ (* (car pair) (car (cdr pair)))
+     (euclid (car pair) (car (cdr pair)))))
+""",
+        "lcm-input",
+        [
+            ([a, b], math.lcm(a, b))
+            for index in range(69)
+            for a, b in [(
+                (index * 7 + 4) % 31 + 1,
+                (index * 11 + 9) % 29 + 1,
+            )]
+        ],
+    ))
+
+    cases.append(make_algorithm_case(
+        6, "prefix-scan", "state",
+        map_definition + """
+(define (scan-from values total)
+  (if (null? values)
+      '()
+      ((lambda (next-total)
+         (cons next-total
+               (scan-from (cdr values) next-total)))
+       (+ total (car values)))))
+(define (prefix-sums values)
+  (scan-from values 0))
+""",
+        "prefix-sums",
+        [(values, list(itertools.accumulate(values))) for values in number_lists(22)],
+    ))
+
+    def maximum_subarray(values):
+        if not values:
+            return 0
+        current = best = values[0]
+        for value in values[1:]:
+            current = max(value, current + value)
+            best = max(best, current)
+        return best
+
+    cases.append(make_algorithm_case(
+        7, "kadane-maximum-subarray", "numbers",
+        map_definition + """
+(define (scan-maximum values running best)
+  (if (null? values)
+      best
+      ((lambda (extended)
+         ((lambda (next-running)
+            (scan-maximum
+             (cdr values)
+             next-running
+             (if (> extended best) extended best)))
+          (if (> extended 0) extended 0)))
+       (+ running (car values)))))
+(define (maximum-subarray values)
+  (if (null? values)
+      0
+      (scan-maximum
+       (cdr values)
+       (if (> (car values) 0) (car values) 0)
+       (car values))))
+""",
+        "maximum-subarray",
+        [(values, maximum_subarray(values)) for values in number_lists(29)],
+    ))
+
+    cases.append(make_algorithm_case(
+        8, "rectangular-matrix-transpose", "data",
+        map_definition + """
+(define (transpose-matrix matrix)
+  (if (null? matrix)
+      '()
+      (if (null? (car matrix))
+          '()
+          (cons (map-values car matrix)
+                (transpose-matrix (map-values cdr matrix))))))
+""",
+        "transpose-matrix",
+        [
+            (matrix, [list(column) for column in zip(*matrix)])
+            for matrix in matrix_cases(5)
+        ],
+    ))
+
+    def matrix_product(pair):
+        left, right = pair
+        columns = list(map(list, zip(*right)))
+        return [
+            [sum(x * y for x, y in zip(row, column)) for column in columns]
+            for row in left
+        ]
+
+    product_tests = []
+    for index in range(1, 70):
+        rows = index % 3 + 1
+        shared = (index + 2) % 3 + 1
+        columns = (index * 2 + 1) % 3 + 1
+        left = [
+            [((index + row * 2 + column * 3) % 7) - 3
+             for column in range(shared)]
+            for row in range(rows)
+        ]
+        right = [
+            [((index * 2 + row + column * 5) % 9) - 4
+             for column in range(columns)]
+            for row in range(shared)
+        ]
+        product_tests.append(([left, right], matrix_product([left, right])))
+    cases.append(make_algorithm_case(
+        9, "matrix-multiplication", "combinations",
+        map_definition + """
+(define (transpose-matrix matrix)
+  (if (null? matrix)
+      '()
+      (if (null? (car matrix))
+          '()
+          (cons (map-values car matrix)
+                (transpose-matrix (map-values cdr matrix))))))
+(define (dot-product left right)
+  (if (null? left)
+      0
+      (+ (* (car left) (car right))
+         (dot-product (cdr left) (cdr right)))))
+(define (multiply-matrices input)
+  ((lambda (columns)
+     (map-values
+      (lambda (row)
+        (map-values (lambda (column) (dot-product row column))
+                    columns))
+      (car input)))
+   (transpose-matrix (car (cdr input)))))
+""",
+        "multiply-matrices", product_tests,
+    ))
+
+    def tree_sum(tree):
+        if isinstance(tree, int):
+            return tree
+        return sum(tree_sum(value) for value in tree)
+
+    trees = [
+        (nested_values(index + 3), None)
+        for index in range(69)
+    ]
+    trees = [(tree, tree_sum(tree)) for tree, _ in trees]
+    cases.append(make_algorithm_case(
+        10, "recursive-tree-aggregation", "data",
+        map_definition + """
+(define (tree-total tree)
+  (if (number? tree)
+      tree
+      (if (null? tree)
+          0
+          (+ (tree-total (car tree))
+             (tree-total (cdr tree))))))
+""",
+        "tree-total", trees,
+    ))
+
+    def flatten(values):
+        result = []
+        for value in values:
+            if isinstance(value, list):
+                result.extend(flatten(value))
+            else:
+                result.append(value)
+        return result
+
+    nested_cases = [
+        (
+            [index - 20, nested_values(index + 1),
+             [[index % 7, -index], [index + 4]], index * 2],
+            None,
+        )
+        for index in range(69)
+    ]
+    nested_cases = [(tree, flatten(tree)) for tree, _ in nested_cases]
+    cases.append(make_algorithm_case(
+        11, "recursive-list-flatten", "data",
+        map_definition + """
+(define (append-lists first second)
+  (if (null? first)
+      second
+      (cons (car first) (append-lists (cdr first) second))))
+(define (flatten-tree tree)
+  (if (null? tree)
+      '()
+      (if (pair? tree)
+          (append-lists (flatten-tree (car tree))
+                        (flatten-tree (cdr tree)))
+          (list tree))))
+""",
+        "flatten-tree", nested_cases,
+    ))
+
+    def stable_unique(values):
+        result = []
+        for value in values:
+            if value not in result:
+                result.append(value)
+        return result
+
+    cases.append(make_algorithm_case(
+        12, "stable-deduplication", "data",
+        map_definition + """
+(define (contains-number? value values)
+  (if (null? values)
+      #f
+      (if (= value (car values))
+          #t
+          (contains-number? value (cdr values)))))
+(define (unique-from values seen)
+  (if (null? values)
+      '()
+      (if (contains-number? (car values) seen)
+          (unique-from (cdr values) seen)
+          (cons (car values)
+                (unique-from (cdr values)
+                             (cons (car values) seen))))))
+(define (stable-unique values)
+  (unique-from values '()))
+""",
+        "stable-unique",
+        [(values, stable_unique(values)) for values in number_lists(37)],
+    ))
+
+    def sorted_intersection(pair):
+        left, right = pair
+        result = []
+        i = j = 0
+        while i < len(left) and j < len(right):
+            if left[i] == right[j]:
+                result.append(left[i])
+                i += 1
+                j += 1
+            elif left[i] < right[j]:
+                i += 1
+            else:
+                j += 1
+        return result
+
+    intersection_tests = []
+    for index in range(69):
+        left = sorted([
+            (index * 7 + offset * 5) % 23 - 11
+            for offset in range(index % 8)
+        ])
+        right = sorted([
+            (index * 3 + offset * 9) % 23 - 11
+            for offset in range((index + 3) % 8)
+        ])
+        intersection_tests.append(([left, right], sorted_intersection([left, right])))
+    cases.append(make_algorithm_case(
+        13, "two-pointer-sorted-intersection", "combinations",
+        map_definition + """
+(define (intersect-sorted left right)
+  (if (or (null? left) (null? right))
+      '()
+      (if (= (car left) (car right))
+          (cons (car left)
+                (intersect-sorted (cdr left) (cdr right)))
+          (if (< (car left) (car right))
+              (intersect-sorted (cdr left) right)
+              (intersect-sorted left (cdr right))))))
+(define (intersection-input pair)
+  (intersect-sorted (car pair) (car (cdr pair))))
+""",
+        "intersection-input", intersection_tests,
+    ))
+
+    def polynomial_value(pair):
+        coefficients, x_value = pair
+        result = 0
+        for coefficient in coefficients:
+            result = result * x_value + coefficient
+        return result
+
+    polynomial_tests = [
+        (
+            [coefficients, x_value],
+            sum(
+                coefficient * (x_value ** degree)
+                for degree, coefficient in enumerate(coefficients)
+            ),
+        )
+        for index in range(69)
+        for coefficients, x_value in [(
+            [((index * 3 + degree * 7) % 11) - 5
+             for degree in range(index % 6 + 1)],
+            index % 7 - 3,
+        )]
+    ]
+    cases.append(make_algorithm_case(
+        14, "horner-polynomial-evaluation", "numbers",
+        map_definition + """
+(define (horner coefficients x-value)
+  (if (null? coefficients)
+      0
+      (+ (car coefficients)
+         (* x-value (horner (cdr coefficients) x-value)))))
+(define (evaluate-polynomial input)
+  (horner (car input) (car (cdr input))))
+""",
+        "evaluate-polynomial", polynomial_tests,
+    ))
+
+    def encode_runs(values):
+        if not values:
+            return []
+        result = []
+        current = values[0]
+        count = 1
+        for value in values[1:]:
+            if value == current:
+                count += 1
+            else:
+                result.append([current, count])
+                current, count = value, 1
+        result.append([current, count])
+        return result
+
+    run_vectors = []
+    for index in range(69):
+        values = []
+        for position in range(index % 10):
+            values.extend([((index + position) % 7) - 3] * (position % 3 + 1))
+        run_vectors.append((values, encode_runs(values)))
+    cases.append(make_algorithm_case(
+        15, "run-length-encoding", "data",
+        map_definition + """
+(define (encode-rest values current count)
+  (if (null? values)
+      (if (= count 0) '() (list (list current count)))
+      (if (= (car values) current)
+          (encode-rest (cdr values) current (+ count 1))
+          (cons (list current count)
+                (encode-rest (cdr values) (car values) 1)))))
+(define (encode-runs values)
+  (if (null? values)
+      '()
+      (encode-rest (cdr values) (car values) 1)))
+""",
+        "encode-runs", run_vectors,
+    ))
+
+    def decode_runs(runs):
+        return [
+            value
+            for value, count in runs
+            for _ in range(count)
+        ]
+
+    decode_tests = []
+    for index in range(69):
+        runs = [
+            [((index + run * 5) % 17) - 8, (index + run) % 4 + 1]
+            for run in range(index % 7)
+        ]
+        decode_tests.append((runs, decode_runs(runs)))
+    cases.append(make_algorithm_case(
+        16, "run-length-decoding", "data",
+        map_definition + """
+(define (repeat-value value count)
+  (if (= count 0)
+      '()
+      (cons value (repeat-value value (- count 1)))))
+(define (append-lists first second)
+  (if (null? first)
+      second
+      (cons (car first) (append-lists (cdr first) second))))
+(define (decode-runs runs)
+  (if (null? runs)
+      '()
+      (append-lists
+       (repeat-value (car (car runs)) (car (cdr (car runs))))
+       (decode-runs (cdr runs)))))
+""",
+        "decode-runs", decode_tests,
+    ))
+
+    def make_postfix(index):
+        a = (index * 7) % 11 - 5
+        b = (index * 3) % 9 - 4
+        c = (index * 5) % 7 + 1
+        d = (index % 5) + 1
+        if index % 4 == 0:
+            tokens = [a, b, SchemeSymbol("+"), c, SchemeSymbol("*")]
+        elif index % 4 == 1:
+            tokens = [a, c, SchemeSymbol("*"), b, SchemeSymbol("-")]
+        elif index % 4 == 2:
+            tokens = [a, b, SchemeSymbol("+"), c, SchemeSymbol("+")]
+        else:
+            tokens = [a, b, SchemeSymbol("*"), c, SchemeSymbol("+"),
+                      d, SchemeSymbol("/")]
+        stack = []
+        for token in tokens:
+            if isinstance(token, int):
+                stack.append(Fraction(token))
+            else:
+                right, left = stack.pop(), stack.pop()
+                if token.name == "+":
+                    stack.append(left + right)
+                elif token.name == "-":
+                    stack.append(left - right)
+                elif token.name == "*":
+                    stack.append(left * right)
+                else:
+                    stack.append(left / right)
+        result = stack[0]
+        if result.denominator == 1:
+            result = result.numerator
+        return tokens, result
+
+    postfix_tests = [make_postfix(index) for index in range(69)]
+    cases.append(make_algorithm_case(
+        17, "postfix-expression-machine", "combinations",
+        map_definition + """
+(define (apply-postfix-token token stack)
+  (if (number? token)
+      (cons token stack)
+      (if (eq? token '+)
+          (cons (+ (car (cdr stack)) (car stack)) (cdr (cdr stack)))
+          (if (eq? token '-)
+              (cons (- (car (cdr stack)) (car stack)) (cdr (cdr stack)))
+              (if (eq? token '*)
+                  (cons (* (car (cdr stack)) (car stack)) (cdr (cdr stack)))
+                  (cons (/ (car (cdr stack)) (car stack))
+                        (cdr (cdr stack))))))))
+(define (run-postfix tokens stack)
+  (if (null? tokens)
+      (car stack)
+      (run-postfix (cdr tokens)
+                   (apply-postfix-token (car tokens) stack))))
+(define (evaluate-postfix tokens)
+  (run-postfix tokens '()))
+""",
+        "evaluate-postfix", postfix_tests,
+    ))
+
+    def balanced(tokens):
+        depth = 0
+        for token in tokens:
+            depth += 1 if token.name == "open" else -1
+            if depth < 0:
+                return False
+        return depth == 0
+
+    delimiter_tests = []
+    for index in range(69):
+        depth = index % 7
+        tokens = [SchemeSymbol("open")] * depth
+        tokens += [SchemeSymbol("close")] * max(0, depth - (index % 3 == 0))
+        if index % 4 == 0:
+            tokens = [SchemeSymbol("close")] + tokens
+        delimiter_tests.append((tokens, balanced(tokens)))
+    cases.append(make_algorithm_case(
+        18, "balanced-delimiter-validator", "errors",
+        map_definition + """
+(define (scan-delimiters tokens depth)
+  (if (< depth 0)
+      #f
+      (if (null? tokens)
+          (= depth 0)
+          (if (eq? (car tokens) 'open)
+              (scan-delimiters (cdr tokens) (+ depth 1))
+              (if (eq? (car tokens) 'close)
+                  (scan-delimiters (cdr tokens) (- depth 1))
+                  #f)))))
+(define (balanced-delimiters? tokens)
+  (scan-delimiters tokens 0))
+""",
+        "balanced-delimiters?", delimiter_tests,
+    ))
+
+    def coin_ways(pair):
+        amount, coins = pair
+        ways = [0] * (amount + 1)
+        ways[0] = 1
+        for coin in coins:
+            for total in range(coin, amount + 1):
+                ways[total] += ways[total - coin]
+        return ways[amount]
+
+    coin_tests = [
+        (
+            [amount, coins],
+            coin_ways([amount, coins]),
+        )
+        for index in range(69)
+        for amount, coins in [(
+            index % 18,
+            [coin for coin in (1, 3, 4, 7) if coin <= (index % 18) + 1],
+        )]
+    ]
+    cases.append(make_algorithm_case(
+        19, "recursive-coin-change", "combinations",
+        map_definition + """
+(define (count-ways amount coins)
+  (if (= amount 0)
+      1
+      (if (< amount 0)
+          0
+          (if (null? coins)
+              0
+              (+ (count-ways (- amount (car coins)) coins)
+                 (count-ways amount (cdr coins)))))))
+(define (coin-change input)
+  (count-ways (car input) (car (cdr input))))
+""",
+        "coin-change", coin_tests,
+    ))
+
+    def evaluate_tree(tree):
+        if isinstance(tree, int):
+            return tree
+        operator, left, right = tree
+        a, b = evaluate_tree(left), evaluate_tree(right)
+        if operator.name == "+":
+            return a + b
+        if operator.name == "-":
+            return a - b
+        return a * b
+
+    expression_tests = []
+    for index in range(69):
+        left = ((index * 7) % 13) - 6
+        middle = ((index * 5) % 11) - 5
+        right = ((index * 3) % 9) - 4
+        expressions = [
+            [SchemeSymbol("+"), left, [SchemeSymbol("*"), middle, right]],
+            [SchemeSymbol("-"), [SchemeSymbol("+"), left, middle], right],
+            [SchemeSymbol("*"), [SchemeSymbol("-"), left, right], middle],
+        ]
+        tree = expressions[index % len(expressions)]
+        expression_tests.append((tree, evaluate_tree(tree)))
+    cases.append(make_algorithm_case(
+        20, "recursive-expression-tree-interpreter", "combinations",
+        map_definition + """
+(define (apply-expression operator left-value right-value)
+  (if (eq? operator '+)
+      (+ left-value right-value)
+      (if (eq? operator '-)
+          (- left-value right-value)
+          (* left-value right-value))))
+(define (evaluate-expression expression)
+  (if (number? expression)
+      expression
+      (apply-expression
+       (car expression)
+       (evaluate-expression (car (cdr expression)))
+       (evaluate-expression (car (cdr (cdr expression)))))))
+""",
+        "evaluate-expression", expression_tests,
+    ))
+
+    return cases
+
+
 def expand_integration_suite() -> None:
     original_cases = list(INTEGRATION_CASES)
     core_cases = []
@@ -1071,7 +1864,12 @@ def expand_integration_suite() -> None:
             case.expected + "\n" + workload_results,
         ))
 
-    INTEGRATION_CASES[:] = core_cases + extended_originals + extended_additions
+    INTEGRATION_CASES[:] = (
+        core_cases
+        + extended_originals
+        + extended_additions
+        + build_algorithm_challenge_cases()
+    )
 
 
 expand_integration_suite()
@@ -1314,9 +2112,12 @@ program from a fresh global environment. Expressions share definitions and
 state. Print each non-void result in order, and print `ERROR` for a failed
 expression while continuing with later expressions when possible.
 
-This 90-point package exercises Expander syntax-rules, ellipses, hygiene,
-`let`, `letrec`, `cond`, combined programs, state, and error recovery. Every
-input contains 80–200 lines.
+This 110-point package contains the original 90 extended integration cases,
+followed by 20 long algorithm challenges translated from C++-style procedures
+to Scheme. Each challenge embeds a test corpus as Scheme data and prints the
+results as a Scheme list; it does not depend on runtime stdin input. The cases
+cover sorting, matrix operations, tree/list algorithms, arithmetic evaluators,
+and other recursive procedures. Every input contains 80–200 lines.
 """,
 }
 
@@ -1355,8 +2156,8 @@ PACKAGE_GROUP_SCORES = {
 
 
 def parse_integration_cases() -> list[Case]:
-    if len(INTEGRATION_CASES) != 120:
-        raise RuntimeError(f"Expected 120 integration cases, found {len(INTEGRATION_CASES)}")
+    if len(INTEGRATION_CASES) != 140:
+        raise RuntimeError(f"Expected 140 integration cases, found {len(INTEGRATION_CASES)}")
     names = [case.name for case in INTEGRATION_CASES]
     if len(names) != len(set(names)):
         raise RuntimeError("Integration case names must be unique")
@@ -1373,6 +2174,8 @@ def parse_integration_cases() -> list[Case]:
             raise RuntimeError(
                 f"Integration core case {index} uses syntax outside Analyzer core forms"
             )
+        if index > 120 and not case.name.startswith("challenge-"):
+            raise RuntimeError(f"Expected a hard algorithm challenge at point {index}")
     return INTEGRATION_CASES
 
 
@@ -1551,7 +2354,8 @@ def main() -> int:
     remove_old_integration_package()
     print(
         "Generated integration packages: "
-        f"{len(core_cases)} core + {len(extended_cases)} extended test points."
+        f"{len(core_cases)} core + {len(extended_cases) - 20} extended + "
+        "20 algorithm challenges."
     )
     if args.check_exe:
         return check_packages(args.check_exe.resolve())
