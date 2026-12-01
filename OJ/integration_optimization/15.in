@@ -1,0 +1,4 @@
+INTEGRATION
+(define total 0)
+(define loop (lambda (n) (if (= n 0) total (begin (set! total (+ total 1)) (loop (- n 1))))))
+(loop 120000)

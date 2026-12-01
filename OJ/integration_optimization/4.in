@@ -1,0 +1,2 @@
+INTEGRATION
+(letrec ((left (lambda (n) (if (= n 0) 41 (right (- n 1))))) (right (lambda (n) (if (= n 0) 42 (left (- n 1)))))) (left 120000))

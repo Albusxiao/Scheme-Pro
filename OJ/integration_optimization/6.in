@@ -1,0 +1,3 @@
+INTEGRATION
+(define loop (lambda (n acc) (if (= n 0) acc (let ((next (- n 1))) (loop next (+ acc 3))))))
+(loop 120000 0)

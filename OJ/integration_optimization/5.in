@@ -1,0 +1,3 @@
+INTEGRATION
+(define loop (lambda (n acc) (cond ((= n 0) acc) (else (loop (- n 1) (+ acc 2))))))
+(loop 120000 0)

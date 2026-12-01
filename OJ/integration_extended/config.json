@@ -1,0 +1,1179 @@
+{
+  "$schema": "https://acm.sjtu.edu.cn/OnlineJudge/static/assets/problem-config.schema.json?v=20260913",
+  "SPJ": 0,
+  "CompileTimeLimit": 120000,
+  "Details": [
+    {
+      "ID": 1,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 2,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 3,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 4,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 5,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 6,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 7,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 8,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 9,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 10,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 11,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 12,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 13,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 14,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 15,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 16,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 17,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 18,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 19,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 20,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 21,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 22,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 23,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 24,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 25,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 26,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 27,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 28,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 29,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 30,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 31,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 32,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 33,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 34,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 35,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 36,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 37,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 38,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 39,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 40,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 41,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 42,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 43,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 44,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 45,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 46,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 47,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 48,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 49,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 50,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 51,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 52,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 53,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 54,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 55,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 56,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 57,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 58,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 59,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 60,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 61,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 62,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 63,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 64,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 65,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 66,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 67,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 68,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 69,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 70,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 71,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 72,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 73,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 74,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 75,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 76,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 77,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 78,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 79,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 80,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 81,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 82,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 83,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 84,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 85,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 86,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 87,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 88,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 89,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 90,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 91,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 92,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 93,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 94,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 95,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 96,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 97,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 98,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 99,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 100,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 101,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 102,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 103,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 104,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 105,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 106,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 107,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 108,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 109,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    },
+    {
+      "ID": 110,
+      "Dependency": 0,
+      "TimeLimit": 2000,
+      "MemoryLimit": 268435456,
+      "DiskLimit": 0,
+      "FileNumberLimit": 64,
+      "ValgrindTestOn": false
+    }
+  ],
+  "Groups": [
+    {
+      "GroupID": 1,
+      "GroupName": "core",
+      "GroupScore": 12,
+      "TestPoints": [
+        1,
+        2,
+        25,
+        26
+      ]
+    },
+    {
+      "GroupID": 2,
+      "GroupName": "closures",
+      "GroupScore": 12,
+      "TestPoints": [
+        3,
+        4,
+        27,
+        28
+      ]
+    },
+    {
+      "GroupID": 3,
+      "GroupName": "numbers",
+      "GroupScore": 12,
+      "TestPoints": [
+        5,
+        6,
+        29,
+        30,
+        31,
+        57,
+        65,
+        73,
+        81,
+        89,
+        94,
+        95,
+        97,
+        104
+      ]
+    },
+    {
+      "GroupID": 4,
+      "GroupName": "data",
+      "GroupScore": 12,
+      "TestPoints": [
+        7,
+        8,
+        32,
+        33,
+        98,
+        100,
+        101,
+        102,
+        105,
+        106
+      ]
+    },
+    {
+      "GroupID": 5,
+      "GroupName": "logical",
+      "GroupScore": 8,
+      "TestPoints": [
+        9,
+        10,
+        34,
+        35
+      ]
+    },
+    {
+      "GroupID": 6,
+      "GroupName": "macros",
+      "GroupScore": 14,
+      "TestPoints": [
+        11,
+        12,
+        13,
+        14,
+        36,
+        37,
+        38,
+        39,
+        51,
+        52,
+        59,
+        60,
+        67,
+        68,
+        75,
+        76,
+        83,
+        84
+      ]
+    },
+    {
+      "GroupID": 7,
+      "GroupName": "derived",
+      "GroupScore": 8,
+      "TestPoints": [
+        15,
+        16,
+        17,
+        40,
+        41,
+        42,
+        53,
+        54,
+        55,
+        61,
+        62,
+        63,
+        69,
+        70,
+        71,
+        77,
+        78,
+        79,
+        85,
+        86,
+        87
+      ]
+    },
+    {
+      "GroupID": 8,
+      "GroupName": "errors",
+      "GroupScore": 7,
+      "TestPoints": [
+        18,
+        19,
+        43,
+        44,
+        58,
+        66,
+        74,
+        82,
+        90,
+        108
+      ]
+    },
+    {
+      "GroupID": 9,
+      "GroupName": "combinations",
+      "GroupScore": 10,
+      "TestPoints": [
+        20,
+        21,
+        22,
+        45,
+        46,
+        47,
+        48,
+        91,
+        92,
+        93,
+        99,
+        103,
+        107,
+        109,
+        110
+      ]
+    },
+    {
+      "GroupID": 10,
+      "GroupName": "state",
+      "GroupScore": 5,
+      "TestPoints": [
+        23,
+        24,
+        49,
+        50,
+        56,
+        64,
+        72,
+        80,
+        88,
+        96
+      ]
+    }
+  ]
+}

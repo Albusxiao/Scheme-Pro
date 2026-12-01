@@ -1,0 +1,2 @@
+INTEGRATION
+(letrec ((first (lambda (n) (if (= n 0) 1 (second (- n 1))))) (second (lambda (n) (if (= n 0) 2 (third (- n 1))))) (third (lambda (n) (if (= n 0) 3 (first (- n 1)))))) (first 120000))

@@ -1,0 +1,4 @@
+INTEGRATION
+(define forward (lambda (proc n) (proc n)))
+(define loop (lambda (n) (if (= n 0) 63 (forward loop (- n 1)))))
+(loop 120000)

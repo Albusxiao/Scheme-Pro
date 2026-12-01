@@ -1,0 +1,4 @@
+INTEGRATION
+(define-syntax descend (syntax-rules () ((descend count proc) (let ((next (- count 1))) (proc next)))))
+(define loop (lambda (n) (if (= n 0) 84 (descend n loop))))
+(loop 120000)

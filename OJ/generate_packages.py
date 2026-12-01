@@ -2119,6 +2119,21 @@ results as a Scheme list; it does not depend on runtime stdin input. The cases
 cover sorting, matrix operations, tree/list algorithms, arithmetic evaluators,
 and other recursive procedures. Every input contains 80–200 lines.
 """,
+    "integration_optimization": """# Proper tail-call optimization tests
+
+Submit the complete project repository. ACMOJ builds it and runs the root-level
+`code` executable. Each input starts with `INTEGRATION`; the remaining text is
+evaluated in a fresh environment. Print each non-void result in order.
+
+All 20 points execute at least 120,000 Scheme calls in tail position. They
+exercise self recursion, mutual recursion, `if`, `begin`, `let`, `cond`,
+`and`/`or`, computed callees, closure calls, mutation, and macro-expanded tail
+positions. The depth is deliberately far beyond what ordinary recursive C++
+evaluation can safely execute: an implementation that evaluates these calls
+by nesting native evaluator calls will exhaust its stack. Expected results are
+small and bounded; the tests do not require large integer arithmetic or runtime
+stdin input. Each point has a 2-second time limit.
+""",
 }
 
 INTEGRATION_CORE_GROUP_SCORES = {
@@ -2128,6 +2143,98 @@ INTEGRATION_CORE_GROUP_SCORES = {
 }
 
 INTEGRATION_EXTENDED_GROUP_SCORES = INTEGRATION_GROUP_SCORES
+INTEGRATION_OPTIMIZATION_GROUP_SCORES = {"proper-tail-calls": 100}
+
+
+def build_tail_optimization_cases() -> list[Case]:
+    depth = 120000
+    programs = [
+        ("deep-self-recursion",
+         f"(define loop (lambda (n acc) (if (= n 0) acc "
+         f"(loop (- n 1) (+ acc 1)))))\n(loop {depth} 0)", str(depth)),
+        ("conditional-branch-tail-position",
+         f"(define loop (lambda (n bit) (if (= n 0) bit "
+         f"(loop (- n 1) (if (= bit 0) 1 0)))))\n(loop {depth} 0)", "0"),
+        ("begin-final-expression-tail-position",
+         f"(define loop (lambda (n) (if (= n 0) 73 "
+         f"(begin (set! n (- n 1)) (loop n)))))\n(loop {depth})", "73"),
+        ("mutual-letrec-tail-calls",
+         f"(letrec ((left (lambda (n) (if (= n 0) 41 (right (- n 1))))) "
+         f"(right (lambda (n) (if (= n 0) 42 (left (- n 1)))))) "
+         f"(left {depth}))", "41"),
+        ("cond-alternative-tail-position",
+         f"(define loop (lambda (n acc) (cond ((= n 0) acc) "
+         f"(else (loop (- n 1) (+ acc 2))))))\n(loop {depth} 0)",
+         str(depth * 2)),
+        ("let-body-tail-position",
+         f"(define loop (lambda (n acc) (if (= n 0) acc "
+         f"(let ((next (- n 1))) (loop next (+ acc 3))))))\n"
+         f"(loop {depth} 0)", str(depth * 3)),
+        ("macro-expanded-begin-tail-call",
+         f"(define-syntax tail-step (syntax-rules () "
+         f"((tail-step proc count value) "
+         f"(begin (set! count (- count 1)) (proc count value)))))\n"
+         f"(define loop (lambda (n acc) (if (= n 0) acc "
+         f"(tail-step loop n (+ acc 4)))))\n(loop {depth} 0)",
+         str(depth * 4)),
+        ("and-expanded-conditional-tail-call",
+         f"(define loop (lambda (n) (if (= n 0) #t "
+         f"(and (> n 0) (loop (- n 1))))))\n(loop {depth})", "#t"),
+        ("or-expanded-conditional-tail-call",
+         f"(define loop (lambda (n) (if (= n 0) 'finished "
+         f"(or (= n 0) (loop (- n 1))))))\n(loop {depth})", "finished"),
+        ("computed-callee-tail-call",
+         f"(define done (lambda (n) 55))\n"
+         f"(define loop (lambda (n) "
+         f"((if (= n 0) done loop) (if (= n 0) n (- n 1)))))\n"
+         f"(loop {depth})", "55"),
+        ("closure-captures-state-across-tail-calls",
+         f"(define make-loop (lambda (offset n) "
+         f"(letrec ((loop (lambda (count) "
+         f"(if (= count 0) offset (loop (- count 1)))))) (loop n))))\n"
+         f"(make-loop 88 {depth})", "88"),
+        ("non-final-expression-before-tail-call",
+         f"(define loop (lambda (n) (if (= n 0) 18 "
+         f"(begin (if (> n 0) 1 2) (loop (- n 1))))))\n(loop {depth})",
+         "18"),
+        ("tail-call-through-forwarding-closure",
+         f"(define forward (lambda (proc n) (proc n)))\n"
+         f"(define loop (lambda (n) (if (= n 0) 63 "
+         f"(forward loop (- n 1)))))\n(loop {depth})", "63"),
+        ("three-way-mutual-tail-calls",
+         f"(letrec ((first (lambda (n) (if (= n 0) 1 (second (- n 1))))) "
+         f"(second (lambda (n) (if (= n 0) 2 (third (- n 1))))) "
+         f"(third (lambda (n) (if (= n 0) 3 (first (- n 1)))))) "
+         f"(first {depth}))", "1"),
+        ("tail-call-after-mutation",
+         f"(define total 0)\n"
+         f"(define loop (lambda (n) (if (= n 0) total "
+         f"(begin (set! total (+ total 1)) (loop (- n 1))))))\n"
+         f"(loop {depth})", str(depth)),
+        ("nested-if-tail-branches",
+         f"(define loop (lambda (n) (if (= n 0) 27 "
+         f"(if (> n 0) (loop (- n 1)) 99))))\n(loop {depth})", "27"),
+        ("or-branch-with-tail-position-begin",
+         f"(define loop (lambda (n) (if (= n 0) 32 "
+         f"(or #f (begin (set! n (- n 1)) (loop n))))))\n(loop {depth})",
+         "32"),
+        ("tail-call-with-computed-arguments",
+         f"(define loop (lambda (n acc) (if (= n 0) acc "
+         f"(loop (- n 1) (+ acc (if (> n 0) 1 0))))))\n"
+         f"(loop {depth} 0)", str(depth)),
+        ("tail-call-through-macro-and-let",
+         f"(define-syntax descend (syntax-rules () "
+         f"((descend count proc) (let ((next (- count 1))) (proc next)))))\n"
+         f"(define loop (lambda (n) (if (= n 0) 84 (descend n loop))))\n"
+         f"(loop {depth})", "84"),
+        ("lambda-body-final-call-tail-position",
+         f"(define loop (lambda (n) (if (= n 0) 91 (loop (- n 1)))))\n"
+         f"((lambda (n) (set! n (+ n 0)) (loop n)) {depth})", "91"),
+    ]
+    return [
+        Case("proper-tail-calls", name, source, expected)
+        for name, source, expected in programs
+    ]
 
 
 PACKAGE_GROUP_SCORES = {
@@ -2351,11 +2458,23 @@ def main() -> int:
         INTEGRATION_EXTENDED_GROUP_SCORES,
         2000,
     )
+    optimization_cases = build_tail_optimization_cases()
+    if len(optimization_cases) != 20:
+        raise RuntimeError(
+            f"Expected 20 tail-call optimization cases, found {len(optimization_cases)}"
+        )
+    write_package(
+        "integration_optimization",
+        "INTEGRATION",
+        optimization_cases,
+        INTEGRATION_OPTIMIZATION_GROUP_SCORES,
+        2000,
+    )
     remove_old_integration_package()
     print(
         "Generated integration packages: "
         f"{len(core_cases)} core + {len(extended_cases) - 20} extended + "
-        "20 algorithm challenges."
+        "20 algorithm challenges + 20 tail-call optimization cases."
     )
     if args.check_exe:
         return check_packages(args.check_exe.resolve())

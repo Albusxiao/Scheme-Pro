@@ -1,0 +1,4 @@
+INTEGRATION
+(define-syntax tail-step (syntax-rules () ((tail-step proc count value) (begin (set! count (- count 1)) (proc count value)))))
+(define loop (lambda (n acc) (if (= n 0) acc (tail-step loop n (+ acc 4)))))
+(loop 120000 0)
