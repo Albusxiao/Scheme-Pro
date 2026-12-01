@@ -5,7 +5,15 @@
 
 本仓库是一个四阶段的 Scheme 解释器项目。你不需要一开始就理解全部代码。Scheme使用R5RS标准子集。请先读本说明，按 Subtask 逐步实现、运行对应测试，并在每个阶段提交可运行的结果。
 
-本分支是课程起始模板：Datum 数据类型、环境数据结构、公开接口、测试及构建结构已经提供；Reader、Analyzer、Evaluator、Expander 的核心实现已留待完成。你应在现有接口内逐步补齐功能。**不要把本说明或测试用例当作唯一的 Scheme 语言定义；遇到语义问题时查阅 R5RS 指定章节。**
+`student` 分支是课程起始模板：Datum 数据类型、环境数据结构、公开接口、测试及构建结构已经提供，Reader、Analyzer、Evaluator、Expander 的实现任务按下文 Subtask 拆分。`master` 分支包含完成后的解释器实现。两条分支共用这份学习说明；阅读代码时请先确认当前分支。
+
+**建议阅读顺序：**
+
+1. [Preview.md](Preview.md)：解释器与编译器的基本概念、Scheme、S-表达式、宏，以及 AST 的详细说明。
+2. 本 README 的 Subtask 1–4：课程实现与测试顺序为 Reader → Analyzer → Evaluator → Expander。
+3. [OurScheme.md](OurScheme.md)：按照上述 Subtask 顺序说明项目采用的 R5RS 子集、当前实现语义与边界。
+
+运行时顺序则是 Reader → Expander → Analyzer → Evaluator。宏和派生语法必须先展开，Analyzer 才能检查核心表达式。不要把本项目有限的语言子集当作完整 R5RS；语义问题请查阅对应标准章节，并同时核对 [OurScheme.md](OurScheme.md) 中列出的实现差异。
 
 ## 1. 项目要做什么
 
@@ -69,15 +77,15 @@ python3 Auto_test/run_tests.py --exe build/SCHEME_INT
 | 文件/目录 | 用途 |
 |---|---|
 | `include/Datum.h`、`src/Datum.cpp` | Scheme 值在 C++ 中的表示和打印方式 |
-| `include/Reader.h`、`src/Reader.cpp` | Reader 对外接口及待读取实现 |
+| `include/Reader.h`、`src/Reader.cpp` | Reader 接口：把字符流读成 Datum |
 | `include/Frame.h`、`src/Frame.cpp` | 编译期名称环境和运行时值环境 |
-| `include/Analyzer.h`、`src/Analyzer.cpp` | AST 节点、分析器及待完成的节点行为 |
-| `include/Evaluator.h`、`src/Evaluator.cpp` | 过程调用接口及待完成的求值器；primitive 和闭包由学生自行设计 |
-| `include/Expander.h`、`src/Expander.cpp` | 宏展开接口及待完成的展开器 |
-| `src/main.cpp` | 连接各阶段的交互前端 |
+| `include/Analyzer.h`、`src/Analyzer.cpp` | AST 节点定义、表达式分析和节点求值 |
+| `include/Evaluator.h`、`src/Evaluator.cpp` | 运行时过程、primitive、闭包及全局环境 |
+| `include/Expander.h`、`src/Expander.cpp` | `let`、`letrec`、`cond` 与 `syntax-rules` 展开 |
+| `src/main.cpp`、`src/oj_main.cpp` | 交互式 REPL 与在线评测驱动 |
 | `test/` | 项目基础单元测试 |
 | `Autotest/` | Reader 与 Analyzer 各 40 个数据点的组件测试 |
-| `Auto_test/` | 面向最终解释器的整体黑盒测试 |
+| `Auto_test/`、`OJ/integration/` | 面向最终解释器的黑盒与 OJ 集成测试 |
 
 先从 `Datum.h` 开始，理解 `Datum`、`DatumBase` 和 `Datum_Type`。随后查看各头文件中的公开接口，再读测试中的输入和预期结果。测试展示的是“外部行为要求”，不是要求照搬某种内部算法。
 
