@@ -6,8 +6,8 @@
     {
       "ID": 1,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -15,8 +15,8 @@
     {
       "ID": 2,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -24,8 +24,8 @@
     {
       "ID": 3,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -33,8 +33,8 @@
     {
       "ID": 4,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -42,8 +42,8 @@
     {
       "ID": 5,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -51,8 +51,8 @@
     {
       "ID": 6,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -60,8 +60,8 @@
     {
       "ID": 7,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -69,8 +69,8 @@
     {
       "ID": 8,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -78,8 +78,8 @@
     {
       "ID": 9,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -87,8 +87,8 @@
     {
       "ID": 10,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -96,8 +96,8 @@
     {
       "ID": 11,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -105,8 +105,8 @@
     {
       "ID": 12,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -114,8 +114,8 @@
     {
       "ID": 13,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -123,8 +123,8 @@
     {
       "ID": 14,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -132,8 +132,8 @@
     {
       "ID": 15,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -141,8 +141,8 @@
     {
       "ID": 16,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -150,8 +150,8 @@
     {
       "ID": 17,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -159,8 +159,8 @@
     {
       "ID": 18,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -168,8 +168,8 @@
     {
       "ID": 19,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false
@@ -177,8 +177,8 @@
     {
       "ID": 20,
       "Dependency": 0,
-      "TimeLimit": 2000,
-      "MemoryLimit": 268435456,
+      "TimeLimit": 1000,
+      "MemoryLimit": 33554432,
       "DiskLimit": 0,
       "FileNumberLimit": 64,
       "ValgrindTestOn": false

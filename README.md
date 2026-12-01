@@ -76,7 +76,7 @@ python3 Auto_test/run_tests.py --exe build/SCHEME_INT
 python3 OJ/generate_packages.py --check-exe build/code
 ```
 
-生成后分别位于 `OJ/integration_core/`（前 30 点，只用 Analyzer 核心语法，不依赖 Expander）、`OJ/integration_extended/`（原有 90 点覆盖宏、派生形式、组合行为和错误恢复，另有 20 个长篇算法挑战）及 `OJ/integration_optimization/`（20 个深度至少 120,000 的 proper tail-call 压力点），各自含有独立的 `config.json`。算法挑战将多组输入嵌入 Scheme 列表并校验批量计算结果，不依赖运行时 stdin；优化包使用同样的 OJ Scheme 源码接口，普通递归 C++ 求值会耗尽调用栈。`student` 分支的起始模板在完成对应 Subtask 前无法通过全部测试，这是预期状态；`master` 分支用于验证完整实现。不要通过删除或跳过失败用例来获得通过结果。
+生成后分别位于 `OJ/integration_core/`（前 30 点，只用 Analyzer 核心语法，不依赖 Expander）、`OJ/integration_extended/`（原有 90 点覆盖宏、派生形式、组合行为和错误恢复，另有 20 个长篇算法挑战）及 `OJ/integration_optimization/`（20 个深度至少 120,000 的 proper tail-call 压力点），各自含有独立的 `config.json`。算法挑战将多组输入嵌入 Scheme 列表并校验批量计算结果，不依赖运行时 stdin；优化包单点限制为 1 秒和 32 MiB：已验证实现约 4 MiB，而未优化版本在 OJ 实测达到约 227 MiB，因而会被内存限制拦截。`student` 分支的起始模板在完成对应 Subtask 前无法通过全部测试，这是预期状态；`master` 分支用于验证完整实现。不要通过删除或跳过失败用例来获得通过结果。
 
 ## 3. 建议先认识的文件
 

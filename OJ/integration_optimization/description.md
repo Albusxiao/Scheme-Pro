@@ -11,4 +11,4 @@ positions. The depth is deliberately far beyond what ordinary recursive C++
 evaluation can safely execute: an implementation that evaluates these calls
 by nesting native evaluator calls will exhaust its stack. Expected results are
 small and bounded; the tests do not require large integer arithmetic or runtime
-stdin input. Each point has a 2-second time limit.
+stdin input. Each point has a 1-second time limit and a 32 MiB memory limit.

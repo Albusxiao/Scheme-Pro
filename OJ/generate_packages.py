@@ -2132,7 +2132,7 @@ positions. The depth is deliberately far beyond what ordinary recursive C++
 evaluation can safely execute: an implementation that evaluates these calls
 by nesting native evaluator calls will exhaust its stack. Expected results are
 small and bounded; the tests do not require large integer arithmetic or runtime
-stdin input. Each point has a 2-second time limit.
+stdin input. Each point has a 1-second time limit and a 32 MiB memory limit.
 """,
 }
 
@@ -2301,7 +2301,7 @@ def remove_old_integration_package() -> None:
 
 
 def write_package(name: str, mode: str, cases: list[Case], group_scores: dict[str, int],
-                  time_limit: int) -> None:
+                  time_limit: int, memory_limit: int = 268435456) -> None:
     package = OJ / name
     package.mkdir(parents=True, exist_ok=True)
     for path in package.iterdir():
@@ -2362,7 +2362,7 @@ def write_package(name: str, mode: str, cases: list[Case], group_scores: dict[st
             "ID": index,
             "Dependency": 0,
             "TimeLimit": time_limit,
-            "MemoryLimit": 268435456,
+            "MemoryLimit": memory_limit,
             "DiskLimit": 0,
             "FileNumberLimit": 64,
             "ValgrindTestOn": False,
@@ -2468,7 +2468,8 @@ def main() -> int:
         "INTEGRATION",
         optimization_cases,
         INTEGRATION_OPTIMIZATION_GROUP_SCORES,
-        2000,
+        1000,
+        32 * 1024 * 1024,
     )
     remove_old_integration_package()
     print(
