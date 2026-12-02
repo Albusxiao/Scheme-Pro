@@ -517,31 +517,6 @@ test-only 分支在测试为真时返回测试值。`=>` 分支把真测试值�
 
 但项目的 literal 名称匹配目前按符号名，而非完整的词法绑定身份比较。因此不要把它描述为完整 R5RS hygienic macro 系统。碰到同名但来自不同词法绑定的 literal 时，当前实现可能与标准要求不同。宏展开后还需检查错误源位置、递归展开和 alias 环境的一致性。
 
-# 明确不支持或不应假设的语义
-
-以下内容不是当前项目完整实现承诺的一部分：
-
-- 完整 R5RS 数值塔、向量、完整字符串/字符/端口库。
-- `quasiquote` 的完整执行语义（即使 Reader 可读取缩写）。
-- `case`、`do`、模块、动态加载、完整异常系统和完整标准过程库。
-- 任意 transformer 程序、`syntax-case` 或完整的宏绑定身份语义。
-- 内部定义的全部标准化行为。
-- `let*`、命名 `let` 等未明确列入项目功能范围的 derived form。
-- 所有 R5RS 对未初始化 `letrec` 变量、连续参数、端口、数值边界的规定。
-
-应把这些限制作为测试和用户程序设计的约束，而不是通过猜测某个标准 Scheme 会支持来推断项目也支持。
-
-# 推荐的边界测试清单
-
-| 区域 | 合法边界 | 非法/风险边界 |
-|---|---|---|
-| Reader | 多种空白、注释、嵌套/空列表、proper 与 dotted list | 点前无元素、点后无 datum/多 datum、未闭合字符串/列表 |
-| 数字 | 各 radix、有符号数、约分、精确比较 | radix 非法数字、分母零、int 边界和中间溢出 |
-| Analyzer | 每种节点、可选 if alternative、rest 参数、词法遮蔽 | 未绑定名、重复参数、错误 arity 的语法形状、非法 dotted formals |
-| Evaluator | false-only 真值、短路、副作用顺序、闭包独立状态 | 参数数/类型错误、非过程调用、Pair 操作非 Pair |
-| Expander | let/letrec/cond 各分支、多个规则、重复零/一/多次 | ellipsis 深度错配、非法 else 顺序、宏定义区关闭、literal 同名绑定 |
-| 整体驱动 | 多表达式共享状态、错误后继续、空输入 | Reader 错误恢复、stdout/stderr 格式、Void 是否打印 |
-
 ## 项目测试入口
 
 ```sh
@@ -549,8 +524,6 @@ cmake -S . -B build
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
-
-Reader/Analyzer 自动测试和整体 `.scm` 黑盒测试命令见 [README.md](README.md)。每个错误测试都应检查“错误发生后下一条有效输入是否还能执行”，而不是只检查错误消息是否出现。
 
 ## R5RS 章节索引
 
