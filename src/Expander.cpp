@@ -20,7 +20,11 @@ namespace {
         std::vector<Datum> elements;
         Datum tail;
     };
-
+    /**
+     * @brief Splits a list datum into its elements and tail.
+     * @param list The list datum to split.
+     * @return A DatumList containing the elements and tail of the list.
+     */
     DatumList split_list(const Datum& list)
     {
         DatumList result{{}, Datum(NilAccessor::nil_datum())};
@@ -57,7 +61,7 @@ namespace {
 
     Datum make_symbol(const std::string& name)
     {
-        return Datum(new SymbolDatum(name));
+        return {new SymbolDatum(name)};
     }
 
     Datum read_one(const std::string& source)
@@ -495,8 +499,8 @@ namespace Expander {
     Expander::Expander(Expander&&) noexcept = default;
     Expander& Expander::operator=(Expander&&) noexcept = default;
 
-    std::optional<Datum_Utility::Datum> Expander::expand_top_level(
-        const Datum_Utility::Datum& form)
+    std::optional<Datum> Expander::expand_top_level(
+        const Datum& form)
     {
         return impl_->expand_top_level(form);
     }
