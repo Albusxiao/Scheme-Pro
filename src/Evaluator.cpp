@@ -79,6 +79,66 @@ namespace {
         return current.getType() == Datum_Type::D_NIL;
     }
 
+    bool eq(const Datum& left, const Datum& right)
+    {
+        if (left.base == right.base) return true;
+        if (left.getType() != right.getType()) return false;
+        switch (left.getType()) {
+        case Datum_Type::D_Integer:
+            return std::static_pointer_cast<IntegerDatum>(left.base)->value ==
+                   std::static_pointer_cast<IntegerDatum>(right.base)->value;
+        case Datum_Type::D_Boolean:
+            return std::static_pointer_cast<BooleanDatum>(left.base)->value ==
+                   std::static_pointer_cast<BooleanDatum>(right.base)->value;
+        case Datum_Type::D_Symbol:
+            return std::static_pointer_cast<SymbolDatum>(left.base)->value ==
+                   std::static_pointer_cast<SymbolDatum>(right.base)->value;
+        default:
+            return false;
+        }
+    }
+
+    bool equal(const Datum& left, const Datum& right)
+    {
+        std::vector<std::pair<Datum, Datum>> pending{{left, right}};
+        while (!pending.empty()) {
+            auto [a, b] = std::move(pending.back());
+            pending.pop_back();
+            if (eq(a, b)) continue;
+
+            const auto a_type = a.getType();
+            const auto b_type = b.getType();
+            const bool a_number = a_type == Datum_Type::D_Integer ||
+                                  a_type == Datum_Type::D_Rational;
+            const bool b_number = b_type == Datum_Type::D_Integer ||
+                                  b_type == Datum_Type::D_Rational;
+            if (a_number && b_number) {
+                const auto x = number_value(a);
+                const auto y = number_value(b);
+                if (x.numerator * y.denominator != y.numerator * x.denominator)
+                    return false;
+            } else if (a_type != b_type) {
+                return false;
+            } else if (a_type == Datum_Type::D_Character) {
+                if (std::static_pointer_cast<CharacterDatum>(a.base)->value !=
+                    std::static_pointer_cast<CharacterDatum>(b.base)->value)
+                    return false;
+            } else if (a_type == Datum_Type::D_String) {
+                if (std::static_pointer_cast<StringDatum>(a.base)->value !=
+                    std::static_pointer_cast<StringDatum>(b.base)->value)
+                    return false;
+            } else if (a_type == Datum_Type::D_Pair) {
+                const auto& x = std::static_pointer_cast<PairDatum>(a.base)->value;
+                const auto& y = std::static_pointer_cast<PairDatum>(b.base)->value;
+                pending.emplace_back(x.first, y.first);
+                pending.emplace_back(x.second, y.second);
+            } else {
+                return false;
+            }
+        }
+        return true;
+    }
+
     Datum primitive(const std::string& name,
                     std::function<Datum(const std::vector<Datum>&)> function)
     {
@@ -302,20 +362,11 @@ namespace Evaluator {
         });
         define("eq?", [](const std::vector<Datum>& args) {
             require_arity("eq?", args, 2, 2);
-            bool equal = args[0].base == args[1].base;
-            if (args[0].getType() == Datum_Type::D_Integer &&
-                args[1].getType() == Datum_Type::D_Integer)
-                equal = std::static_pointer_cast<IntegerDatum>(args[0].base)->value ==
-                        std::static_pointer_cast<IntegerDatum>(args[1].base)->value;
-            if (args[0].getType() == Datum_Type::D_Boolean &&
-                args[1].getType() == Datum_Type::D_Boolean)
-                equal = std::static_pointer_cast<BooleanDatum>(args[0].base)->value ==
-                        std::static_pointer_cast<BooleanDatum>(args[1].base)->value;
-            if (args[0].getType() == Datum_Type::D_Symbol &&
-                args[1].getType() == Datum_Type::D_Symbol)
-                equal = std::static_pointer_cast<SymbolDatum>(args[0].base)->value ==
-                        std::static_pointer_cast<SymbolDatum>(args[1].base)->value;
-            return Datum(new BooleanDatum(equal));
+            return Datum(new BooleanDatum(eq(args[0], args[1])));
+        });
+        define("equal?", [](const std::vector<Datum>& args) {
+            require_arity("equal?", args, 2, 2);
+            return Datum(new BooleanDatum(equal(args[0], args[1])));
         });
         define("display", [](const std::vector<Datum>& args) {
             require_arity("display", args, 1, 1);

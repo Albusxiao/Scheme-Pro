@@ -83,7 +83,7 @@ namespace {
         for (const std::string name : {
                  "+", "-", "*", "/", "=", "<", ">", "<=", ">=",
                  "cons", "car", "cdr", "list", "null?", "pair?", "list?",
-                 "not", "boolean?", "number?", "symbol?", "eq?", "display",
+                 "not", "boolean?", "number?", "symbol?", "eq?", "equal?", "display",
                  "write", "newline"})
             compile_environment.add(name);
 

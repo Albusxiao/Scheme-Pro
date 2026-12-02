@@ -1835,6 +1835,18 @@ def expand_integration_suite() -> None:
     for index in range(30):
         profile = index
         source, expected = build_core_stress_workload(index + 1, profile)
+        if index == 18:
+            source += (
+                "\n(eq? 'same 'same)\n"
+                "(eq? (list 1) (list 1))\n"
+                "(equal? '(a (b . c)) '(a (b . c)))\n"
+                "(equal? '(1 . 2) '(1 2))\n"
+                "(equal? \"abc\" \"abc\")\n"
+                "(equal? #\\a #\\a)\n"
+                "(equal? 1/2 2/4)\n"
+                "(equal? 1)"
+            )
+            expected += "\n#t\n#f\n#t\n#f\n#t\n#t\n#t\nERROR"
         group = ("core", "closures", "data")[index // 10]
         core_cases.append(
             Case(group, f"analyzer-core-long-{index + 1:02d}", source, expected)
