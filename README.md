@@ -214,9 +214,11 @@ cmake --build build
 - `std::optional` 可表达匹配失败或不产生表达式的结果。
 - `std::unique_ptr` 可持有 `Expander::Impl` 的状态。
 
-## Bonus — 三选一（10 分）
+## Bonus — 四选一（10 分）
 
-完成其中一项即可获得 5 分，封顶10分。提交仓库时在main函数最上方注明选择。
+完整完成其中一项即可获得 5 分，封顶10分。
+
+**提交仓库时在main函数最上方注明选择！**
 
 ### 选项 A：尾递归
 
@@ -238,8 +240,12 @@ valgrind --leak-check=full --show-leak-kinds=all ./build/SCHEME_INT < gc-test.sc
 ### 选项 C: Be A Contributor!
 这个项目由我重构，个人能力有限，但是大家学习了git！任何地方的理解、文稿、代码、编译、运行、调试、测试等问题都可以向我提出，如果确实出现错误，可以考虑向我提出并且向仓库正确提交PullRequest，每个正确发送且我确认收到的PR获得2分
 
+### 选项 D:How to Organize History Gracefully?
+
+Git 提交历史的组织与管理，作为git主讲，我希望更多的人能将git融入自己的工作流；Keep your  commit history  reasonable and Try to explore the power of GIT.
+
 
 ### Acknowledgement:
-Developed by 肖睿铭 [@albus](albus.xiao@sjtu.edu.cn)
+Developed by 2025级肖睿铭 [@albus](albus.xiao@sjtu.edu.cn)
 
-Thanks to ??????(wait and see!)
+Thanks to ???
