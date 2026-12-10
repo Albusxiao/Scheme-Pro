@@ -60,7 +60,6 @@ namespace Evaluator {
             std::vector<ASTNode>, std::shared_ptr<Env>);
         EvalResult apply(const std::vector<Datum>&, Env&) const override;
     };
-
     Datum evaluate(const ASTNodeBase&, Env&, bool tail_position = false);
     Datum apply(const Datum&, const std::vector<Datum>&, Env&);
     std::shared_ptr<Env> make_global_environment(CompileEnv&);

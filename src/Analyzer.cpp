@@ -2,7 +2,6 @@
 #include "Evaluator.h"
 #include "Exception.h"
 
-#include <algorithm>
 #include <ranges>
 #include <unordered_set>
 #include <utility>

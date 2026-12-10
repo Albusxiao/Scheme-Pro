@@ -8,7 +8,7 @@
 #include <iostream>
 #include <ranges>
 #include <string_view>
-
+#include <vector>
 namespace Lexer
 {
     using namespace SchemeException;
@@ -323,7 +323,7 @@ namespace Reader
         }
         Datum read_list(CharStream &cs)
         {
-            std::vector<Datum> elements;
+            std::vector <Datum> elements;
             Datum tail(NilAccessor::nil_datum());
             while (true) {
                 skip_ignored(cs);

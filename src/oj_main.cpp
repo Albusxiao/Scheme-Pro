@@ -6,7 +6,6 @@
 #include <cctype>
 #include <iostream>
 #include <string>
-#include <vector>
 
 namespace {
     using namespace Datum_Utility;

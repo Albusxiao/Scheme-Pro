@@ -7,7 +7,6 @@
 #include <iostream>
 #include <numeric>
 #include <ranges>
-#include <sstream>
 #include <utility>
 
 namespace {

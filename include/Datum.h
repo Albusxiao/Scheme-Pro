@@ -7,7 +7,6 @@
 #include <iostream>
 #include <memory>
 #include <string>
-#include <vector>
 namespace Datum_Utility
 {
     enum class Datum_Type
