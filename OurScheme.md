@@ -687,12 +687,15 @@ test-only 分支在测试为真时返回测试值。`=>` 分支把真测试值�
 
 ## 项目测试入口
 
-以下命令中的 `ctest` 适用于包含测试的参考环境。`stu` 分支不分发测试，构建后需自行验证行为。
+仓库在 [`test/`](test/README.md) 目录下提供了分阶段 Python 自动化黑盒测试套件（不依赖内部 AST 子类或特定报错文本）。构建好 `./code` 与 `./build/SCHEME_INT` 后，可通过以下命令按阶段或全量运行：
 
 ```sh
 cmake -S . -B build
 cmake --build build
+python3 test/run_tests.py -v
 ```
+
+各阶段对应的驱动方式与单独复现方法见 [test/README.md](test/README.md)。
 
 ## R5RS 章节索引
 

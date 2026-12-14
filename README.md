@@ -11,7 +11,7 @@
 建议先阅读 [Preview.md](Preview.md)，了解 S-expression、Pair、AST 和解释器。然后概览整个README，理解各阶段的目标和要求。
 **尤其是bonus，希望大家多多支持**
 
-单环节Test暂时不会上线，这是新项目，OJ数据基本很水，没有什么特别离谱的数据
+仓库在 [`test/`](test/README.md) 目录下提供了分阶段的 Python 自动化黑盒测试，用于开发过程中快速验证与调试（OJ 测评还会包含更完整的隐藏测试数据）。
 
 在开始代码前，请确保自己已先完成 **Subtask 0：CMake 构建**
 
@@ -213,6 +213,20 @@ cmake --build build
 - `std::unordered_map` 可按名称保存宏；`std::vector` 可保持规则顺序。
 - `std::optional` 可表达匹配失败或不产生表达式的结果。
 - `std::unique_ptr` 可持有 `Expander::Impl` 的状态。
+
+## 自动化测试与调试
+
+完成 Subtask 0 并编译出 `./code`（OJ 驱动）和 `./build/SCHEME_INT`（交互循环）后，可以按任务进度使用 Python 3 运行分阶段自动化测试：
+
+```sh
+python3 test/run_tests.py --stage reader -v       # Subtask 1
+python3 test/run_tests.py --stage analyzer -v     # Subtask 2
+python3 test/run_tests.py --stage evaluator -v    # Subtask 3 + 4（默认测 SCHEME_INT）
+python3 test/run_tests.py --stage expander -v     # Subtask 5（默认测 SCHEME_INT）
+python3 test/run_tests.py -v                      # 全部 5 个阶段（含 integration）
+```
+
+详细用法、单用例手动复现方法与参数说明见 [test/README.md](test/README.md)。
 
 ## Bonus — 四选一（10 分）
 
