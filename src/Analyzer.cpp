@@ -55,7 +55,7 @@ namespace {
     {
         Datum result(NilAccessor::nil_datum());
         for (auto item : items|std::ranges::views::reverse)
-            result = Datum(new PairDatum({*item, result}));
+            result = Datum(new PairDatum({item, result}));
         return result;
     }
 

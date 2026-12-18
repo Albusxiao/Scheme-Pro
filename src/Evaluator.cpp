@@ -66,7 +66,7 @@ namespace {
     {
         Datum result(NilAccessor::nil_datum());
         for (auto value :values|std::ranges::views::reverse)
-            result = Datum(new PairDatum({*value, result}));
+            result = Datum(new PairDatum({value, result}));
         return result;
     }
 

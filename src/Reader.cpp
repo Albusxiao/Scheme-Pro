@@ -359,7 +359,7 @@ namespace Reader
             }
             Datum result = tail;
             for (auto it : elements| std::ranges::views::reverse) {
-                result = Datum(new PairDatum({*it, result}));
+                result = Datum(new PairDatum({it, result}));
             }
             return result;
         }
