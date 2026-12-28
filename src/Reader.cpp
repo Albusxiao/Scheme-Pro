@@ -306,7 +306,7 @@ namespace Reader {
         c = cs.get();
         if (c == -1)
           throw Reading_Error("Unexpected end of input in character literal");
-        if (!cs.peek() || is_delimiter(static_cast<char>(cs.peek())))
+        if (cs.peek() == -1 || is_delimiter(static_cast<char>(cs.peek())))
           return Datum(std::make_shared<CharacterDatum>(static_cast<char>(c)));
         throw Invalid_Identifier("Invalid character literal");
       }
@@ -325,12 +325,13 @@ namespace Reader {
       auto number_result = validNumber(token);
       if (number_result.has_value()) {
         if (std::holds_alternative<int>(number_result.value())) {
-          return {new IntegerDatum(std::get<int>(number_result.value()))};
+          return Datum(std::make_shared<IntegerDatum>(
+              std::get<int>(number_result.value())));
         }
-        return {new RationalNumberDatum(
-            std::get<std::pair<int, int>>(number_result.value()))};
+        return Datum(std::make_shared<RationalNumberDatum>(
+            std::get<std::pair<int, int>>(number_result.value())));
       } else if (validSymbol(token)) {
-        return {new SymbolDatum(token)};
+        return Datum(std::make_shared<SymbolDatum>(std::move(token)));
       }
       throw Fatal_Error("Unexpected Parsing after symbol");
     }
@@ -377,17 +378,17 @@ namespace Reader {
       Datum result = tail;
       for (auto& it : elements | std::ranges::views::reverse) {
         result = Datum(std::make_shared<PairDatum>(
-            std::pair<Datum, Datum>{std::move(it), result}));
+            std::pair<Datum, Datum>{std::move(it), std::move(result)}));
       }
       return result;
     }
 
     Datum read_abbreviation(CharStream& cs, const std::string& name) {
       Datum operand = read_datum(cs);
-      Datum tail(std::make_shared<PairDatum>(
-          std::pair<Datum, Datum>{operand, Datum(NilAccessor::nil_datum())}));
+      Datum tail{std::make_shared<PairDatum>(std::pair<Datum, Datum>{
+          std::move(operand), Datum(NilAccessor::nil_datum())})};
       return Datum(std::make_shared<PairDatum>(std::pair<Datum, Datum>{
-          Datum(std::make_shared<SymbolDatum>(name)), tail}));
+          Datum(std::make_shared<SymbolDatum>(name)), std::move(tail)}));
     }
     Datum read_datum(CharStream& cs) {
       skip_ignored(cs);

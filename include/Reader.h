@@ -10,7 +10,6 @@
 #include "Datum.h"
 
 namespace Reader {
-  using namespace Datum_Utility;
   class CharStream {
    public:
     explicit CharStream(std::istream&);
@@ -21,7 +20,7 @@ namespace Reader {
     std::istream& in_;
     int line_ = 1;
   };
-  std::optional<Datum> try_read_datum(CharStream&);
+  std::optional<Datum_Utility::Datum> try_read_datum(CharStream&);
 
 }  // namespace Reader
 #endif

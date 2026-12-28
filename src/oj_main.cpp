@@ -1,4 +1,3 @@
-#include <cctype>
 #include <iostream>
 #include <string>
 
@@ -7,27 +6,8 @@
 #include "Expander.h"
 #include "Reader.h"
 
-
 namespace {
   using namespace Datum_Utility;
-
-  bool skip_trivia(Reader::CharStream& input) {
-    while (input.peek() != -1) {
-      const int character = input.peek();
-      if (std::isspace(static_cast<unsigned char>(character))) {
-        input.get();
-        continue;
-      }
-      if (character == ';') {
-        while (input.peek() != -1 && input.get() != '\n') {
-        }
-        continue;
-      }
-      return true;
-    }
-    return false;
-  }
-
   bool read_next(Reader::CharStream& input, Datum& value) {
     auto next = Reader::try_read_datum(input);
     if (!next) return false;
