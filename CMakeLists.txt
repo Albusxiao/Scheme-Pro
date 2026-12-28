@@ -38,10 +38,14 @@ add_executable(SCHEME_INT
 )
 target_link_libraries(SCHEME_INT PRIVATE SCHEME_LIB)
 set_target_properties(SCHEME_INT PROPERTIES
-        OUTPUT_NAME code
-        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}
+        OUTPUT_NAME Scheme_Interpreter
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 )
 add_executable(code
         src/oj_main.cpp
 )
 target_link_libraries(code PRIVATE SCHEME_LIB)
+set_target_properties(code PROPERTIES
+        OUTPUT_NAME code
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+)

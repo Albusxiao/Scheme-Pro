@@ -281,8 +281,6 @@ namespace Analyzer {
       if (form.size() < 3)
         throw Incorrect_Form("define requires a name and a value",
                              Position::Analyzer);
-      std::string name;
-      Datum expression(std::make_shared<VoidDatum>());
       auto define_with_rollback = [&](const std::string& def_name,
                                       auto&& build_value) {
         if (env.resolve(def_name).first == 0)
