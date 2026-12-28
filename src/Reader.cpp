@@ -123,8 +123,8 @@ namespace {
       if (is_special_subsequent(ch) || is_ascii_digit(ch) || is_initial(ch))
         continue;
       else
-        throw Invalid_Identifier("Invalid initial character in identifier: " +
-                                 symbol);
+        throw Invalid_Identifier(
+            "Invalid subsequent character in identifier: " + symbol);
     }
     return true;
   }
@@ -256,10 +256,7 @@ namespace Reader {
 
     Datum read_string(CharStream& cs) {
       std::string str;
-      int c = cs.get();
-      if (c != '"')
-        throw Fatal_Error("Readstring is called with a non-quote beginning");
-      int step = 0;
+      int c,step = 0;
       while (true) {
         c = cs.get();
         if (c == -1) throw Reading_Error("Unexpected end of input in string");
@@ -298,9 +295,6 @@ namespace Reader {
 
     Datum read_boolorchar(CharStream& cs) {
       int c = cs.get();
-      if (c != '#')
-        throw Fatal_Error("Readbooleanorchar is called with a non-# beginning");
-      c = cs.get();
       if (c == 't' || c == 'f') {
         if (cs.peek() == -1 || is_delimiter(static_cast<char>(cs.peek()))) {
           return Datum{new BooleanDatum(c == 't')};
@@ -337,7 +331,7 @@ namespace Reader {
       } else if (validSymbol(token)) {
         return {new SymbolDatum(token)};
       }
-      throw Invalid_Identifier("Invalid atom: " + token);
+      throw Fatal_Error("Unexpected Parsing after symbol");
     }
     Datum read_list(CharStream& cs) {
       std::vector<Datum> elements;
@@ -420,9 +414,15 @@ namespace Reader {
           }
         }
         case '"':
-          return read_string(cs);
-        case '#':
+        {
+          cs.get();
+            return read_string(cs);
+        }
+          
+        case '#': {
+          cs.get();
           return read_boolorchar(cs);
+        }
         default:
           return read_atom(cs);
       }
