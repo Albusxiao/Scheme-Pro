@@ -55,13 +55,19 @@ namespace SchemeException {
   /**
    * @brief Represents an invalid symbol error when parsing a symbol
    */
-  class Invalid_Symbol : public Reader_Error {
+  class Invalid_Identifier : public Reader_Error {
     using Reader_Error::Reader_Error;
   };
   /**
    * @brief Represents a error in the reader driver
    */
   class Reading_Error : public Reader_Error {
+    using Reader_Error::Reader_Error;
+  };
+  /**
+   * @brief Represents a number overflow error in the reader
+   */
+  class Number_Overflow : public Reader_Error {
     using Reader_Error::Reader_Error;
   };
 
