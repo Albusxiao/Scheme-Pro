@@ -7,79 +7,105 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
-namespace SchemeException
-{
-    enum class Position
-    {
-        Reader,
-        Expander,
-        Analyzer,
-        Evaluator,
-    };
-    class Fatal_Error:public std::runtime_error
-    {
-    protected:
-        std::optional<Position> position;
-    public:
-        Fatal_Error(const std::string&,std::optional<Position> ={});
-    };
-    class Infinite_Loop:public std::runtime_error
-    {
-    protected:
-        std::optional<Position> position;
-    public:
-        Infinite_Loop(const std::string&,std::optional<Position> ={});
-    };
+namespace SchemeException {
+  enum class Position {
+    Reader,
+    Expander,
+    Analyzer,
+    Evaluator,
+  };
+  /**
+   * @brief Represents a fatal error in the program driver
+   */
+  class Fatal_Error : public std::runtime_error {
+   protected:
+    std::optional<Position> position;
 
+   public:
+    Fatal_Error(const std::string&, std::optional<Position> = {});
+  };
+  /**
+   * @brief Represents an infinite loop error in the program driver
+   */
+  class Infinite_Loop : public std::runtime_error {
+   protected:
+    std::optional<Position> position;
 
-    class Reader_Error:public std::runtime_error
-    {
-    protected:
-        std::optional<Position> position;
-    public:
-        Reader_Error(const std::string&,std::optional<Position> ={});
-    };
-    class Unexpected_Token:public Reader_Error
-    {
-        using Reader_Error::Reader_Error;
-    };
-    class Invalid_Token:public Reader_Error
-    {
-        using Reader_Error::Reader_Error;
-    };
-    class Reading_Error:public Reader_Error
-    {
-        using Reader_Error::Reader_Error;
-    };
+   public:
+    Infinite_Loop(const std::string&, std::optional<Position> = {});
+  };
 
-    class Analyzer_Error:public std::runtime_error
-    {
-    protected:
-        std::optional<Position> position;
-    public:
-        Analyzer_Error(const std::string&,std::optional<Position> ={});
-    };
-    class Incorrect_Form:public Analyzer_Error
-    {
-        using Analyzer_Error::Analyzer_Error;
-    };
-    class Double_Definition:public Analyzer_Error
-    {
-        using Analyzer_Error::Analyzer_Error;
-    };
+  /**
+   * @brief Basic exception class in Reader
+   */
+  class Reader_Error : public std::runtime_error {
+   protected:
+    std::optional<Position> position;
 
-    class Evaluator_Error:public std::runtime_error
-    {
-        using std::runtime_error::runtime_error;
-    };
-    class Unexpected_Type:public Evaluator_Error
-    {
-        using Evaluator_Error::Evaluator_Error;
-    };
+   public:
+    Reader_Error(const std::string&, std::optional<Position> = {});
+  };
+  /**
+   * @brief Represents an unexpected token error in the reader
+   * like unexpected EOF , unacceptable parameters, etc.
+   */
+  class Unexpected_Token : public Reader_Error {
+    using Reader_Error::Reader_Error;
+  };
+  /**
+   * @brief Represents an invalid symbol error when parsing a symbol
+   */
+  class Invalid_Symbol : public Reader_Error {
+    using Reader_Error::Reader_Error;
+  };
+  /**
+   * @brief Represents a error in the reader driver
+   */
+  class Reading_Error : public Reader_Error {
+    using Reader_Error::Reader_Error;
+  };
 
-    class Expander_Error:public std::runtime_error
-    {
-        using std::runtime_error::runtime_error;
-    };
-}
-#endif //SCHEME_PRO_EXCEPTION_H
+  /**
+   * @brief Basic exception class in Analyzer
+   */
+  class Analyzer_Error : public std::runtime_error {
+   protected:
+    std::optional<Position> position;
+
+   public:
+    Analyzer_Error(const std::string&, std::optional<Position> = {});
+  };
+  /**
+   * @brief Represents an incorrect form error in the analyzer
+   */
+  class Incorrect_Form : public Analyzer_Error {
+    using Analyzer_Error::Analyzer_Error;
+  };
+  /**
+   * @brief Represents a double definition error in the analyzer
+   */
+  class Double_Definition : public Analyzer_Error {
+    using Analyzer_Error::Analyzer_Error;
+  };
+
+  /**
+   * @brief Basic exception class in Evaluator
+   */
+  class Evaluator_Error : public std::runtime_error {
+    using std::runtime_error::runtime_error;
+  };
+  /**
+   * @brief Represents an unexpected type error while evaluating.
+   */
+  class Unexpected_Type : public Evaluator_Error {
+    using Evaluator_Error::Evaluator_Error;
+  };
+
+  /**
+   * @brief Basic exception class in Expander
+   */
+  class Expander_Error : public std::runtime_error {
+    using std::runtime_error::runtime_error;
+  };
+}  // namespace SchemeException
+#endif  // SCHEME_PRO_EXCEPTION_H
