@@ -37,7 +37,6 @@ namespace AST {
   class ASTNode {
    public:
     std::shared_ptr<ASTNodeBase> root;
-    ASTNode(ASTNodeBase*);
     explicit ASTNode(std::shared_ptr<ASTNodeBase>);
     ASTNodeBase* operator->() const;
     ASTNodeBase& operator*() const;
