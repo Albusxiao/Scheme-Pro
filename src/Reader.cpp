@@ -84,7 +84,7 @@ namespace {
    * @return True if the character is a valid digit for the radix, false
    * otherwise.
    */
-  bool digit_check(size_t radix, char ch) {
+  bool digit_check(int radix, char ch) {
     switch (radix) {
       case 2:
         return ch == '0' || ch == '1';
@@ -184,7 +184,7 @@ namespace {
       while (position < number.size() &&
              (!allow_slash || number[position] != '/')) {
         const char character = number[position++];
-        if (!digit_check(static_cast<size_t>(radix), character))
+        if (!digit_check(radix, character))
           throw Invalid_Identifier("Invalid digit in number: " + number);
         const int digit =
             character >= '0' && character <= '9'
@@ -256,7 +256,7 @@ namespace Reader {
 
     Datum read_string(CharStream& cs) {
       std::string str;
-      int c,step = 0;
+      int c, step = 0;
       while (true) {
         c = cs.get();
         if (c == -1) throw Reading_Error("Unexpected end of input in string");
@@ -286,7 +286,7 @@ namespace Reader {
           str += static_cast<char>(c);
         }
         ++step;
-        if (step >= 2e5)
+        if (step >= 200'000)
           throw Infinite_Loop("String is too long, possible infinite loop");
       }
       return Datum{new StringDatum(str)};
@@ -413,12 +413,11 @@ namespace Reader {
             return read_abbreviation(cs, "unquote");
           }
         }
-        case '"':
-        {
+        case '"': {
           cs.get();
-            return read_string(cs);
+          return read_string(cs);
         }
-          
+
         case '#': {
           cs.get();
           return read_boolorchar(cs);
