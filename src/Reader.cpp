@@ -434,7 +434,7 @@ namespace Reader {
   }  // namespace
   std::optional<Datum> try_read_datum(CharStream& cs) {
     skip_ignored(cs);
-    if (cs.peek() == std::istream::traits_type::eof()) return std::nullopt;
+    if (cs.peek() == -1) return std::nullopt;
     return read_datum(cs);
   }
 }  // namespace Reader
