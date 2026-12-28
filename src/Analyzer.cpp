@@ -302,22 +302,23 @@ namespace Analyzer {
         if (form.size() != 3)
           throw Incorrect_Form("define expects exactly one value",
                                Position::Analyzer);
-        const std::string name = symbol_name(form[1], "define");
-        return define_with_rollback(name,
-                                    [&]() { return analyze(form[2], env); });
-      }
-      if (form[1].getType() == Datum_Type::D_Pair) {
+        name = symbol_name(form[1], "define");
+        expression = form[2];
+      } else if (form[1].getType() == Datum_Type::D_Pair) {
         const auto signature =
             std::static_pointer_cast<PairDatum>(form[1].base)->value;
-        const std::string name = symbol_name(signature.first, "define");
-        return define_with_rollback(name, [&]() {
+        name = symbol_name(signature.first, "define");
+        define_with_rollback(name, [&]() {
           return analyze_lambda(
               signature.second,
               std::vector<Datum>(form.begin() + 2, form.end()), env);
         });
+      } else {
+        throw Incorrect_Form(
+            "define expects an identifier or function signature",
+            Position::Analyzer);
       }
-      throw Incorrect_Form("define expects an identifier or function signature",
-                           Position::Analyzer);
+      define_with_rollback(name, [&]() { return analyze(expression, env); });
     }
 
     if (keyword && *keyword == "set!") {
