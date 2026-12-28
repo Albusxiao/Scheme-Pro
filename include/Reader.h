@@ -4,19 +4,9 @@
 
 #ifndef SCHEME_PRO_READER_H
 #define SCHEME_PRO_READER_H
-#include <iostream>
+#include <istream>
 
 #include "Datum.h"
-
-namespace Lexer {
-  /**
-   * @brief The CharSets class provides utility functions for character
-   * classification. It defines various character sets used in the lexical
-   * analysis of the input source code to ensure the validity of identifiers,
-   * numbers, and other tokens according to the Scheme's syntax rules.
-   */
-
-}
 namespace Reader {
   using namespace Datum_Utility;
   class CharStream {
@@ -29,7 +19,7 @@ namespace Reader {
     std::istream& in_;
     int line_ = 1;
   };
-  Datum read_datum(CharStream& stream);
+  std::optional<Datum> try_read_datum(CharStream&);
 
 }  // namespace Reader
 #endif

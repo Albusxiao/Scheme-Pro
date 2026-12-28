@@ -2,11 +2,14 @@
 
 #include <cctype>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <numeric>
+#include <optional>
 #include <ranges>
+#include <string>
 #include <string_view>
+#include <utility>
+#include <variant>
 #include <vector>
 
 #include "Datum.h"
@@ -101,7 +104,7 @@ namespace {
    * rules of the Scheme language.
    * @param symbol The symbol to validate.
    * @return True if the symbol is valid, false otherwise.
-   * @throws Invalid_Toekn If the symbol is invalid.
+   * @throws Invalid_Identifier If the symbol is invalid.
    */
   bool validSymbol(const std::string& symbol) {
     if (symbol.empty()) return false;
@@ -234,6 +237,7 @@ namespace Reader {
   }
   namespace {
     using namespace Datum_Utility;
+    Datum read_datum(CharStream&);
     void skip_ignored(CharStream& cs) {
       while (true) {
         int c = cs.peek();
@@ -385,43 +389,46 @@ namespace Reader {
       Datum tail(new PairDatum({operand, Datum(NilAccessor::nil_datum())}));
       return {new PairDatum({Datum(new SymbolDatum(name)), tail})};
     }
-  }  // namespace
-
-  Datum read_datum(CharStream& cs) {
-    skip_ignored(cs);
-    switch (cs.peek()) {
-      case -1:
-        throw Reading_Error("unexpected end of input");
-      case '(': {
-        cs.get();
-        return read_list(cs);
-      }
-      case ')':
-        throw Reading_Error("unexpected ')'");
-      case '\'': {
-        cs.get();
-        return read_abbreviation(cs, "quote");
-      }
-      case '`': {
-        cs.get();
-        return read_abbreviation(cs, "quasiquote");
-      }
-      case ',': {
-        cs.get();
-        if (cs.peek() == '@') {
+    Datum read_datum(CharStream& cs) {
+      skip_ignored(cs);
+      switch (cs.peek()) {
+        case -1:
+          throw Reading_Error("unexpected end of input");
+        case '(': {
           cs.get();
-          return read_abbreviation(cs, "unquote-splicing");
-        } else {
-          return read_abbreviation(cs, "unquote");
+          return read_list(cs);
         }
+        case ')':
+          throw Reading_Error("unexpected ')'");
+        case '\'': {
+          cs.get();
+          return read_abbreviation(cs, "quote");
+        }
+        case '`': {
+          cs.get();
+          return read_abbreviation(cs, "quasiquote");
+        }
+        case ',': {
+          cs.get();
+          if (cs.peek() == '@') {
+            cs.get();
+            return read_abbreviation(cs, "unquote-splicing");
+          } else {
+            return read_abbreviation(cs, "unquote");
+          }
+        }
+        case '"':
+          return read_string(cs);
+        case '#':
+          return read_boolorchar(cs);
+        default:
+          return read_atom(cs);
       }
-      case '"':
-        return read_string(cs);
-      case '#':
-        return read_boolorchar(cs);
-      default:
-        return read_atom(cs);
     }
+  }  // namespace
+  std::optional<Datum> try_read_datum(CharStream& cs) {
+    skip_ignored(cs);
+    if (cs.peek() == std::istream::traits_type::eof()) return std::nullopt;
+    return read_datum(cs);
   }
-
 }  // namespace Reader
