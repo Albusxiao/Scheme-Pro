@@ -1,7 +1,6 @@
 #include "Analyzer.h"
 
 #include <memory>
-#include <ranges>
 #include <unordered_set>
 #include <utility>
 
@@ -144,7 +143,7 @@ namespace AST {
   Evaluator::EvalResult DefNode::eval(Env& env, bool) const {
     Datum result = Evaluator::evaluate(*value, env);
     env.set(depth, index, result);
-    return Datum(new VoidDatum());
+    return Datum(std::make_shared<VoidDatum>());
   }
   QuoteNode::QuoteNode(Datum value) : value(std::move(value)) {}
   Evaluator::EvalResult QuoteNode::eval(Env&, bool) const { return value; }
@@ -160,7 +159,7 @@ namespace AST {
   Evaluator::EvalResult SetNode::eval(Env& env, bool) const {
     Datum result = Evaluator::evaluate(*value, env);
     env.set(depth, index, result);
-    return Datum(new VoidDatum());
+    return Datum(std::make_shared<VoidDatum>());
   }
   CallNode::CallNode(ASTNode function, std::vector<ASTNode> arguments)
       : function(std::move(function)), arguments(std::move(arguments)) {}
@@ -185,7 +184,7 @@ namespace AST {
         body(std::move(body)) {}
 
   Evaluator::EvalResult LambdaNode::eval(Env& env, bool) const {
-    return {Datum(new Evaluator::ClosureProcedure(
+    return {Datum(std::make_shared<Evaluator::ClosureProcedure>(
         parameters, rest_parameter, body, env.shared_from_this()))};
   }
 
@@ -248,9 +247,10 @@ namespace Analyzer {
                              Position::Analyzer);
       auto condition = analyze(form[1], env);
       auto consequent = analyze(form[2], env);
-      auto alternative = form.size() == 4
-                             ? analyze(form[3], env)
-                             : make_node<LiteralNode>(Datum(new VoidDatum()));
+      auto alternative =
+          form.size() == 4
+              ? analyze(form[3], env)
+              : make_node<LiteralNode>(Datum(std::make_shared<VoidDatum>()));
       return make_node<IfNode>(std::move(condition), std::move(consequent),
                                std::move(alternative));
     }
@@ -282,7 +282,22 @@ namespace Analyzer {
         throw Incorrect_Form("define requires a name and a value",
                              Position::Analyzer);
       std::string name;
-      Datum expression(new VoidDatum());
+      Datum expression(std::make_shared<VoidDatum>());
+      auto define_with_rollback = [&](const std::string& def_name,
+                                      auto&& build_value) {
+        if (env.resolve(def_name).first == 0)
+          throw Double_Definition(
+              "Variable " + def_name + " is already defined",
+              Position::Analyzer);
+        env.add(def_name);
+        try {
+          auto analyzed_value = build_value();
+          return make_node<DefNode>(def_name, std::move(analyzed_value), env);
+        } catch (...) {
+          env.remove_last();
+          throw;
+        }
+      };
       if (form[1].getType() == Datum_Type::D_Symbol) {
         if (form.size() != 3)
           throw Incorrect_Form("define expects exactly one value",
@@ -293,36 +308,17 @@ namespace Analyzer {
         const auto signature =
             std::static_pointer_cast<PairDatum>(form[1].base)->value;
         name = symbol_name(signature.first, "define");
-        if (env.resolve(name).first == 0)
-          throw Double_Definition("Variable " + name + " is already defined",
-                                  Position::Analyzer);
-        env.add(name);
-        try {
-          auto analyzed_value = analyze_lambda(
+        define_with_rollback(name, [&]() {
+          return analyze_lambda(
               signature.second,
               std::vector<Datum>(form.begin() + 2, form.end()), env);
-          return make_node<DefNode>(name, std::move(analyzed_value), env);
-        } catch (...) {
-          env.remove_last();
-          throw;
-        }
+        });
       } else {
         throw Incorrect_Form(
             "define expects an identifier or function signature",
             Position::Analyzer);
       }
-
-      if (env.resolve(name).first == 0)
-        throw Double_Definition("Variable " + name + " is already defined",
-                                Position::Analyzer);
-      env.add(name);
-      try {
-        auto analyzed_value = analyze(expression, env);
-        return make_node<DefNode>(name, std::move(analyzed_value), env);
-      } catch (...) {
-        env.remove_last();
-        throw;
-      }
+      define_with_rollback(name, [&]() { return analyze(expression, env); });
     }
 
     if (keyword && *keyword == "set!") {

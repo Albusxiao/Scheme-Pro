@@ -177,8 +177,7 @@ namespace AST {
 }  // namespace AST
 
 namespace Analyzer {
-  using namespace AST;
-  ASTNode analyze(const Datum_Utility::Datum&, Frame::CompileEnv&);
+  AST::ASTNode analyze(const Datum_Utility::Datum&, Frame::CompileEnv&);
 }  // namespace Analyzer
 
 #endif
