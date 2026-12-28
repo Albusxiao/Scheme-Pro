@@ -280,7 +280,7 @@ namespace Reader {
               str += '"';
               break;
             default:
-              throw Unexpected_Token("Invalid escape sequence in string");
+              throw Invalid_Identifier("Invalid escape sequence in string");
           }
         } else {
           str += static_cast<char>(c);
@@ -289,7 +289,7 @@ namespace Reader {
         if (step >= 200'000)
           throw Infinite_Loop("String is too long, possible infinite loop");
       }
-      return Datum{new StringDatum(str)};
+      return Datum(std::make_shared<StringDatum>(std::move(str)));
     }
     Datum read_atom(CharStream& cs, std::string token);
 
@@ -297,16 +297,17 @@ namespace Reader {
       int c = cs.get();
       if (c == 't' || c == 'f') {
         if (cs.peek() == -1 || is_delimiter(static_cast<char>(cs.peek()))) {
-          return Datum{new BooleanDatum(c == 't')};
-        }
+          return Datum(std::make_shared<BooleanDatum>(c == 't'));
+        };
         throw Invalid_Identifier("Invalid boolean literal");
       }
+
       if (c == '\\') {
         c = cs.get();
         if (c == -1)
           throw Reading_Error("Unexpected end of input in character literal");
         if (!cs.peek() || is_delimiter(static_cast<char>(cs.peek())))
-          return Datum{new CharacterDatum(static_cast<char>(c))};
+          return Datum(std::make_shared<CharacterDatum>(static_cast<char>(c)));
         throw Invalid_Identifier("Invalid character literal");
       }
       if (c == 'b' || c == 'o' || c == 'd' || c == 'x')
@@ -374,16 +375,19 @@ namespace Reader {
         elements.push_back(read_datum(cs));
       }
       Datum result = tail;
-      for (auto it : elements | std::ranges::views::reverse) {
-        result = Datum(new PairDatum({it, result}));
+      for (auto& it : elements | std::ranges::views::reverse) {
+        result = Datum(std::make_shared<PairDatum>(
+            std::pair<Datum, Datum>{std::move(it), result}));
       }
       return result;
     }
 
     Datum read_abbreviation(CharStream& cs, const std::string& name) {
       Datum operand = read_datum(cs);
-      Datum tail(new PairDatum({operand, Datum(NilAccessor::nil_datum())}));
-      return {new PairDatum({Datum(new SymbolDatum(name)), tail})};
+      Datum tail(std::make_shared<PairDatum>(
+          std::pair<Datum, Datum>{operand, Datum(NilAccessor::nil_datum())}));
+      return Datum(std::make_shared<PairDatum>(std::pair<Datum, Datum>{
+          Datum(std::make_shared<SymbolDatum>(name)), tail}));
     }
     Datum read_datum(CharStream& cs) {
       skip_ignored(cs);
