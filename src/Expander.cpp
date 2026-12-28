@@ -64,7 +64,7 @@ namespace {
     auto tmp = Reader::try_read_datum(stream);
     if (!tmp.has_value())
       throw Fatal_Error("Unexpected Failure when Expander call Read_datum");
-    return tmp->get();
+    return std::move(*tmp);
   }
 
   bool datum_equal(const Datum& left, const Datum& right) {

@@ -1,12 +1,10 @@
 #include <iostream>
 #include <optional>
-#include <string>
 
 #include "Analyzer.h"
 #include "Evaluator.h"
 #include "Expander.h"
 #include "Reader.h"
-
 
 #ifdef _WIN32
 #include <io.h>
@@ -36,10 +34,8 @@ int main() {
     std::optional<Datum_Utility::Datum> source;
     try {
       source = Reader::try_read_datum(input);
+      if (!source) break;
     } catch (const std::exception& error) {
-      if (input.peek() == -1 &&
-          std::string(error.what()) == "unexpected end of input")
-        break;
       std::cerr << "Reader error: " << error.what() << '\n';
       while (input.peek() != -1 && input.get() != '\n') {
       }

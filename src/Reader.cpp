@@ -311,7 +311,9 @@ namespace Reader {
         c = cs.get();
         if (c == -1)
           throw Reading_Error("Unexpected end of input in character literal");
-        return Datum{new CharacterDatum(static_cast<char>(c))};
+        if (!cs.peek() || is_delimiter(static_cast<char>(cs.peek())))
+          return Datum{new CharacterDatum(static_cast<char>(c))};
+        throw Invalid_Identifier("Invalid character literal");
       }
       if (c == 'b' || c == 'o' || c == 'd' || c == 'x')
         return read_atom(cs, std::string("#") + static_cast<char>(c));

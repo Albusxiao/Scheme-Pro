@@ -5,8 +5,10 @@
 #ifndef SCHEME_PRO_READER_H
 #define SCHEME_PRO_READER_H
 #include <istream>
+#include <optional>
 
 #include "Datum.h"
+
 namespace Reader {
   using namespace Datum_Utility;
   class CharStream {
