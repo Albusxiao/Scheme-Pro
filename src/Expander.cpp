@@ -37,8 +37,13 @@ namespace {
     result.tail = current;
     return result;
   }
-
-  Datum make_list(const std::vector<Datum>& elements,
+  /**
+   * @brief Creates a list datum from the given elements and tail.
+   * @param elements The elements to include in the list.
+   * @param tail The tail of the list, defaults to nil.
+   * @return A Datum representing the constructed list.
+   */
+  Datum make_list(std::span<const Datum> elements,
                   Datum tail = Datum(NilAccessor::nil_datum())) {
     for (auto item = elements.rbegin(); item != elements.rend(); ++item)
       tail = make_datum<PairDatum>(
@@ -53,12 +58,8 @@ namespace {
 
   std::string symbol_name(const Datum& value, const std::string& context) {
     if (value.getType() != Datum_Type::D_Symbol)
-      throw Expander_Error(context + " expects an identifier");
+      throw Fatal_Error(context + " expects an identifier");
     return std::static_pointer_cast<SymbolDatum>(value.base)->value;
-  }
-
-  Datum make_symbol(const std::string& name) {
-    return make_datum<SymbolDatum>(name);
   }
 
   Datum read_one(const std::string& source) {
@@ -311,12 +312,13 @@ namespace {
           "define-syntax", "syntax-rules", "else",   "=>"};
       if (core_syntax.contains(name)) return value;
       const auto known = introduced.find(name);
-      if (known != introduced.end()) return make_symbol(known->second);
+      if (known != introduced.end())
+        return make_datum<SymbolDatum>(known->second);
       const std::string unique =
           "\x01macro" + std::to_string(scope) + ":" + name;
       introduced.emplace(name, unique);
       aliases.insert_or_assign(unique, name);
-      return make_symbol(unique);
+      return make_datum<SymbolDatum>(unique);
     }
     if (value.getType() != Datum_Type::D_Pair) return value;
 
@@ -449,7 +451,7 @@ namespace Expander {
         for (const auto& rule : macro->second.rules) {
           Captures captures;
           auto normalized = list;
-          normalized.elements[0] = make_symbol(macro_name);
+          normalized.elements[0] = make_datum<SymbolDatum>(macro_name);
           if (!match_pattern(rule.pattern,
                              make_list(normalized.elements, normalized.tail),
                              macro->second, captures, {}))
