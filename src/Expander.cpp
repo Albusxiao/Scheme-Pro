@@ -89,11 +89,23 @@ namespace {
       case Datum_Type::D_Integer:
         return std::static_pointer_cast<IntegerDatum>(left.base)->value ==
                std::static_pointer_cast<IntegerDatum>(right.base)->value;
+
+      case Datum_Type::D_Rational:
+        return std::static_pointer_cast<RationalDatum>(left.base)->value ==
+               std::static_pointer_cast<RationalDatum>(right.base)->value;
       case Datum_Type::D_Boolean:
         return std::static_pointer_cast<BooleanDatum>(left.base)->value ==
                std::static_pointer_cast<BooleanDatum>(right.base)->value;
       case Datum_Type::D_NIL:
         return true;
+      case Datum_Type::D_String: {
+        return std::static_pointer_cast<StringDatum>(left.base)->value ==
+               std::static_pointer_cast<StringDatum>(right.base)->value;
+      }
+      case Datum_Type::D_Character: {
+        return std::static_pointer_cast<CharacterDatum>(left.base)->value ==
+               std::static_pointer_cast<CharacterDatum>(right.base)->value;
+      }
       default:
         return left.base == right.base;
     }
@@ -168,43 +180,23 @@ namespace {
                                  pattern_index + 1, input_index + 1);
     }
 
-    size_t minimum_suffix = 0;
-    for (size_t suffix = pattern_index + 2; suffix < pattern.elements.size();
-         ++suffix) {
-      if (suffix + 1 < pattern.elements.size() &&
-          is_symbol(pattern.elements[suffix + 1], "...")) {
-        ++suffix;
-        continue;
-      }
-      ++minimum_suffix;
+    const size_t suffix_len = pattern.elements.size() - (pattern_index + 2);
+    if (input.elements.size() < input_index + suffix_len) return false;
+    const size_t repetitions = input.elements.size() - input_index - suffix_len;
+
+    Captures trial = captures;
+    initialize_repeated_variables(pattern.elements[pattern_index], syntax,
+                                  trial, path, repetitions);
+    for (size_t offset = 0; offset < repetitions; ++offset) {
+      auto repeated_path = path;
+      repeated_path.push_back(offset);
+      if (!match_pattern(pattern.elements[pattern_index],
+                         input.elements[input_index + offset], syntax, captures,
+                         repeated_path))
+        return false;
     }
-    if (input.elements.size() < input_index + minimum_suffix) return false;
-    const size_t maximum_repetitions =
-        input.elements.size() - input_index - minimum_suffix;
-    for (size_t count = maximum_repetitions + 1; count > 0; --count) {
-      const size_t repetitions = count - 1;
-      Captures trial = captures;
-      initialize_repeated_variables(pattern.elements[pattern_index], syntax,
-                                    trial, path, repetitions);
-      bool matched = true;
-      for (size_t offset = 0; offset < repetitions; ++offset) {
-        auto repeated_path = path;
-        repeated_path.push_back(offset);
-        if (!match_pattern(pattern.elements[pattern_index],
-                           input.elements[input_index + offset], syntax, trial,
-                           repeated_path)) {
-          matched = false;
-          break;
-        }
-      }
-      if (matched &&
-          match_sequence_from(pattern, input, syntax, trial, path,
-                              pattern_index + 2, input_index + repetitions)) {
-        captures = std::move(trial);
-        return true;
-      }
-    }
-    return false;
+    return match_sequence_from(pattern, input, syntax, captures, path,
+                               pattern_index + 2, input_index + repetitions);
   }
 
   bool match_sequence(const DatumList& pattern, const DatumList& input,
@@ -217,7 +209,7 @@ namespace {
                      const SyntaxRules& syntax, Captures& captures,
                      const std::vector<size_t>& path) {
     if (pattern.getType() == Datum_Type::D_Symbol) {
-      const auto name =
+      const auto& name =
           std::static_pointer_cast<SymbolDatum>(pattern.base)->value;
       if (name == "_") return true;
       if (name == "...") return false;
@@ -300,6 +292,7 @@ namespace {
     if (value.getType() == Datum_Type::D_Symbol) {
       const auto& name =
           std::static_pointer_cast<SymbolDatum>(value.base)->value;
+      if (name == "...") throw Fatal_Error("Unexpected ellipsis");
       const auto found = captures.find(name);
       if (found != captures.end()) {
         const CapturedValue* selected = nullptr;
@@ -356,6 +349,24 @@ namespace {
                                         scope, aliases);
     return make_list(expanded, tail);
   }
+
+  void validate_pattern(const Datum& pattern) {
+    if (is_symbol(pattern, "..."))
+      throw Invalid_Rule("Misplaced ellipsis in syntax-rules pattern");
+    if (pattern.getType() != Datum_Type::D_Pair) return;
+    const auto parts = split_list(pattern);
+    size_t ellipsis_count = 0;
+    for (size_t i = 0; i < parts.elements.size(); ++i) {
+      if (is_symbol(parts.elements[i], "...")) {
+        if (i == 0 || ++ellipsis_count > 1)
+          throw Invalid_Rule(
+              "Invalid ellipsis placement in syntax-rules pattern");
+      } else {
+        validate_pattern(parts.elements[i]);
+      }
+    }
+    if (parts.tail.getType() != Datum_Type::D_NIL) validate_pattern(parts.tail);
+  }
   /**
    * @brief Parses a syntax-rules specification and adds it to the macros map.
    * @param name_datum The datum representing the macro name.
@@ -388,6 +399,7 @@ namespace {
           clause.elements.size() != 2)
         throw Expander_Error(
             "Each syntax-rules clause must contain a pattern and template");
+      validate_pattern(clause.elements[0]);
       syntax.rules.push_back({clause.elements[0], clause.elements[1]});
     }
     macros.insert_or_assign(syntax.name, std::move(syntax));

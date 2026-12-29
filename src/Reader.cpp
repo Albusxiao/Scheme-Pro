@@ -328,7 +328,7 @@ namespace Reader {
           return Datum(std::make_shared<IntegerDatum>(
               std::get<int>(number_result.value())));
         }
-        return Datum(std::make_shared<RationalNumberDatum>(
+        return Datum(std::make_shared<RationalDatum>(
             std::get<std::pair<int, int>>(number_result.value())));
       } else if (validSymbol(token)) {
         return Datum(std::make_shared<SymbolDatum>(std::move(token)));

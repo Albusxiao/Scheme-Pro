@@ -37,7 +37,7 @@ namespace {
       return {std::static_pointer_cast<IntegerDatum>(value.base)->value, 1};
     if (value.getType() == Datum_Type::D_Rational) {
       const auto number =
-          std::static_pointer_cast<RationalNumberDatum>(value.base)->value;
+          std::static_pointer_cast<RationalDatum>(value.base)->value;
       return {number.first, number.second};
     }
     throw Unexpected_Type("Expected a number");
@@ -187,7 +187,7 @@ namespace {
     if (value.numerator < INT32_MIN || value.numerator > INT32_MAX ||
         value.denominator > INT32_MAX)
       throw Calculate_Overflow("Rational result is out of range");
-    return make_datum<RationalNumberDatum>(
+    return make_datum<RationalDatum>(
         std::pair<int, int>{static_cast<int>(value.numerator),
                             static_cast<int>(value.denominator)});
   }

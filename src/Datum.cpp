@@ -38,7 +38,7 @@ namespace Datum_Utility {
   }
 
   template <>
-  void RationalNumberDatum::write(std::ostream& out) const {
+  void RationalDatum::write(std::ostream& out) const {
     out << value.first << "/" << value.second;
   }
 
