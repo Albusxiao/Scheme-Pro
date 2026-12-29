@@ -70,7 +70,12 @@ namespace {
       throw Fatal_Error("Unexpected Failure when Expander call Read_datum");
     return std::move(*tmp);
   }
-
+  /**
+   * @brief Compares two datum values for equality.
+   * @param left The first datum to compare.
+   * @param right The second datum to compare.
+   * @return True if the datums are equal, false otherwise.
+   */
   bool datum_equal(const Datum& left, const Datum& right) {
     if (left.getType() != right.getType()) return false;
     switch (left.getType()) {
@@ -220,7 +225,7 @@ namespace {
           capture.values.begin(), capture.values.end(),
           [&path](const CapturedValue& value) { return value.path == path; });
       if (found != capture.values.end())
-        return datum_equal(found->value, input);
+        throw Invalid_Rule("Repeated pattern variable with inconsistent path");
       capture.values.push_back({path, input});
       return true;
     }
@@ -347,7 +352,13 @@ namespace {
                                         scope, aliases);
     return make_list(expanded, tail);
   }
-
+  /**
+   * @brief Parses a syntax-rules specification and adds it to the macros map.
+   * @param name_datum The datum representing the macro name.
+   * @param specification The syntax-rules specification.
+   * @param macros The map of macros to update.
+   * @throws Expander_Error if the specification is invalid.
+   */
   void parse_syntax_rules(
       const Datum& name_datum, const Datum& specification,
       std::unordered_map<std::string, SyntaxRules>& macros) {
@@ -376,6 +387,8 @@ namespace {
       syntax.rules.push_back({clause.elements[0], clause.elements[1]});
     }
     macros.insert_or_assign(syntax.name, std::move(syntax));
+    // FIXME: Consider handling duplicate macro definitions or conflicting
+    // syntax-rules.
   }
 }  // namespace
 
@@ -464,6 +477,7 @@ namespace Expander {
           --expansion_depth;
           return result;
         }
+        // FIX efficiency
         --expansion_depth;
         std::ostringstream printed;
         form.base->write(printed);
@@ -516,7 +530,11 @@ namespace Expander {
   std::optional<Datum> Expander::expand_top_level(const Datum& form) {
     return impl_->expand_top_level(form);
   }
-
+  /**
+   * @brief Registers aliases in the given compile environment.
+   * @param environment The compile environment to register aliases in.
+   * in this case register the aliases collected during macro expansion.
+   */
   void Expander::register_aliases(Frame::CompileEnv& environment) const {
     for (const auto& [introduced, original] : impl_->aliases)
       environment.add_alias(introduced, original);
