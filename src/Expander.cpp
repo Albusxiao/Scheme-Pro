@@ -16,7 +16,11 @@
 namespace {
   using namespace Datum_Utility;
   using namespace SchemeException;
-
+  struct DepthGuard {
+    size_t& depth;
+    explicit DepthGuard(size_t& d) : depth(d) { ++depth; }
+    ~DepthGuard() { --depth; }
+  };
   struct DatumList {
     std::vector<Datum> elements;
     Datum tail;
@@ -457,9 +461,9 @@ namespace Expander {
               : std::string{};
       const auto macro = macros.find(macro_name);
       if (macro != macros.end()) {
-        if (++expansion_depth > 1000) {
-          --expansion_depth;
-          throw Expander_Error("Macro expansion exceeded the recursion limit");
+        DepthGuard guard(expansion_depth);
+        if (expansion_depth > 1000) {
+          throw Infinite_Loop("Macro expansion exceeded the recursion limit");
         }
         for (const auto& rule : macro->second.rules) {
           Captures captures;
@@ -474,11 +478,9 @@ namespace Expander {
               substitute(rule.replacement, captures, {}, introduced,
                          next_scope++, aliases);
           Datum result = expand(transformed);
-          --expansion_depth;
           return result;
         }
         // FIX efficiency
-        --expansion_depth;
         std::ostringstream printed;
         form.base->write(printed);
         throw Expander_Error("No syntax-rules pattern matched " + macro_name +
