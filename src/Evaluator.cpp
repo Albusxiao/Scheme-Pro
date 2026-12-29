@@ -43,32 +43,6 @@ namespace {
   }
 
   /**
-   * @brief Creates a Datum representing a number from a Rational struct.
-   * Throws Division_By_Zero if the denominator is zero.
-   * Throws Calculate_Overflow if the result is out of range.
-   *
-   */
-  Datum make_number(Rational value) {
-    if (value.denominator == 0) throw Division_By_Zero("Division by zero");
-    if (value.denominator < 0) {
-      value.numerator = -value.numerator;
-      value.denominator = -value.denominator;
-    }
-    const auto divisor = std::gcd(value.numerator, value.denominator);
-    value.numerator /= divisor;
-    value.denominator /= divisor;
-    if (value.denominator == 1) {
-      if (value.numerator < INT32_MIN || value.numerator > INT32_MAX)
-        throw Calculate_Overflow("Integer result is out of range");
-      return {new IntegerDatum(static_cast<int>(value.numerator))};
-    }
-    if (value.numerator < INT32_MIN || value.numerator > INT32_MAX ||
-        value.denominator > INT32_MAX)
-      throw Calculate_Overflow("Rational result is out of range");
-    return {new RationalNumberDatum({static_cast<int>(value.numerator),
-                                     static_cast<int>(value.denominator)})};
-  }
-  /**
    * @brief Checks if the number of arguments is within the specified range.
    *
    * Throws an Evaluator_Error if the number of arguments is not within the
@@ -170,6 +144,52 @@ namespace {
     }
     return std::get<Datum>(std::move(result.result));
   }
+  Rational reduce(Rational value) {
+    if (value.denominator == 0) throw Division_By_Zero("Division by zero");
+    if (value.denominator < 0) {
+      value.numerator = -value.numerator;
+      value.denominator = -value.denominator;
+    }
+    const auto divisor = std::gcd(value.numerator, value.denominator);
+    value.numerator /= divisor;
+    value.denominator /= divisor;
+    return value;
+  }
+
+  Rational add_rational(Rational a, Rational b) {
+    const auto g = std::gcd(a.denominator, b.denominator);
+    const auto a_scale = b.denominator / g;
+    const auto b_scale = a.denominator / g;
+    return reduce({a.numerator * a_scale + b.numerator * b_scale,
+                   b_scale * b.denominator});
+  }
+
+  Rational mul_rational(Rational a, Rational b) {
+    const auto g1 = std::gcd(a.numerator, b.denominator);
+    const auto g2 = std::gcd(b.numerator, a.denominator);
+    return reduce({(a.numerator / g1) * (b.numerator / g2),
+                   (a.denominator / g2) * (b.denominator / g1)});
+  }
+  /**
+   * @brief Creates a Datum representing a number from a Rational struct.
+   * Throws Division_By_Zero if the denominator is zero.
+   * Throws Calculate_Overflow if the result is out of range.
+   *
+   */
+  Datum make_number(Rational value) {
+    value = reduce(value);
+    if (value.denominator == 1) {
+      if (value.numerator < INT32_MIN || value.numerator > INT32_MAX)
+        throw Calculate_Overflow("Integer result is out of range");
+      return {new IntegerDatum(static_cast<int>(value.numerator))};
+    }
+    if (value.numerator < INT32_MIN || value.numerator > INT32_MAX ||
+        value.denominator > INT32_MAX)
+      throw Calculate_Overflow("Rational result is out of range");
+    return {new RationalNumberDatum({static_cast<int>(value.numerator),
+                                     static_cast<int>(value.denominator)})};
+  }
+
 }  // namespace
 
 namespace Evaluator {
@@ -194,7 +214,7 @@ namespace Evaluator {
         function(std::move(function)) {}
 
   EvalResult PrimitiveProcedure::apply(
-      const std::vector<Datum>& arguments ) const {
+      const std::vector<Datum>& arguments) const {
     return function(arguments);
   }
   ClosureProcedure::ClosureProcedure(std::vector<std::string> parameters,
@@ -207,7 +227,8 @@ namespace Evaluator {
         body(std::move(body)),
         captured_environment(std::move(captured_environment)) {}
 
-  EvalResult ClosureProcedure::apply(const std::vector<Datum>& arguments) const {
+  EvalResult ClosureProcedure::apply(
+      const std::vector<Datum>& arguments) const {
     if ((!rest_parameter && arguments.size() != parameters.size()) ||
         (rest_parameter && arguments.size() < parameters.size()))
       throw Arity_Error("Procedure called with the wrong number of arguments");
@@ -232,8 +253,7 @@ namespace Evaluator {
     return run(expression.eval(environment, tail_position));
   }
 
-  Datum apply(const Datum& procedure, const std::vector<Datum>& arguments
-      ) {
+  Datum apply(const Datum& procedure, const std::vector<Datum>& arguments) {
     if (procedure.getType() != Datum_Type::D_Primitive &&
         procedure.getType() != Datum_Type::D_Closure)
       throw Unexpected_Type("Attempted to call a non-procedure");
@@ -258,19 +278,14 @@ namespace Evaluator {
     define("+", [](const std::vector<Datum>& args) {
       Rational result{0, 1};
       for (const auto& arg : args) {
-        const auto value = number_value(arg);
-        result = {result.numerator * value.denominator +
-                      value.numerator * result.denominator,
-                  result.denominator * value.denominator};
+        result = add_rational(result, number_value(arg));
       }
       return make_number(result);
     });
     define("*", [](const std::vector<Datum>& args) {
       Rational result{1, 1};
       for (const auto& arg : args) {
-        const auto value = number_value(arg);
-        result = {result.numerator * value.numerator,
-                  result.denominator * value.denominator};
+        result = mul_rational(result, number_value(arg));
       }
       return make_number(result);
     });
@@ -281,10 +296,9 @@ namespace Evaluator {
         result.numerator = -result.numerator;
       else
         for (size_t i = 1; i < args.size(); ++i) {
-          const auto value = number_value(args[i]);
-          result = {result.numerator * value.denominator -
-                        value.numerator * result.denominator,
-                    result.denominator * value.denominator};
+          auto v = number_value(args[i]); 
+          v.numerator = -v.numerator; 
+          result = add_rational(result, v);
         }
       return make_number(result);
     });
@@ -295,10 +309,9 @@ namespace Evaluator {
         std::swap(result.numerator, result.denominator);
       else
         for (size_t i = 1; i < args.size(); ++i) {
-          const auto value = number_value(args[i]);
-          if (value.numerator == 0) throw Evaluator_Error("Division by zero");
-          result = {result.numerator * value.denominator,
-                    result.denominator * value.numerator};
+           const auto value = number_value(args[i]);
+          if (value.numerator == 0) throw Division_By_Zero("Division by zero"); 
+          result = mul_rational(result, reduce({value.denominator, value.numerator}));
         }
       return make_number(result);
     });
