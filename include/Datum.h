@@ -54,7 +54,7 @@ namespace Datum_Utility {
   using SymbolDatum = DatumTemplate<std::string, Datum_Type::D_Symbol>;
   using IntegerDatum = DatumTemplate<int, Datum_Type::D_Integer>;
   // using InexactNumberDatum = DatumTemplate<double,Datum_Type::D_Number>;
-  using RationalNumberDatum =
+  using RationalDatum =
       DatumTemplate<std::pair<int, int>, Datum_Type::D_Rational>;
   using PairDatum = DatumTemplate<std::pair<Datum, Datum>, Datum_Type::D_Pair>;
 

@@ -130,5 +130,17 @@ namespace SchemeException {
   class Expander_Error : public std::runtime_error {
     using std::runtime_error::runtime_error;
   };
+  /**
+   * @brief Represents an invalid rule error in the expander
+   */
+  class Invalid_Rule : public Expander_Error {
+    using Expander_Error::Expander_Error;
+  };
+  /**
+   * @brief Represents an unmatchable datum error in the expander
+   */
+  class Unmatchable_Datum : public Expander_Error {
+    using Expander_Error::Expander_Error;
+  };
 }  // namespace SchemeException
 #endif  // SCHEME_PRO_EXCEPTION_H
