@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <map>
 #include <set>
+#include <span>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -62,7 +63,7 @@ namespace {
 
   std::string symbol_name(const Datum& value, const std::string& context) {
     if (value.getType() != Datum_Type::D_Symbol)
-      throw Fatal_Error(context + " expects an identifier");
+      throw Expander_Error(context + " expects an identifier");
     return std::static_pointer_cast<SymbolDatum>(value.base)->value;
   }
 
@@ -184,9 +185,8 @@ namespace {
     if (input.elements.size() < input_index + suffix_len) return false;
     const size_t repetitions = input.elements.size() - input_index - suffix_len;
 
-    Captures trial = captures;
     initialize_repeated_variables(pattern.elements[pattern_index], syntax,
-                                  trial, path, repetitions);
+                                  captures, path, repetitions);
     for (size_t offset = 0; offset < repetitions; ++offset) {
       auto repeated_path = path;
       repeated_path.push_back(offset);
@@ -292,7 +292,8 @@ namespace {
     if (value.getType() == Datum_Type::D_Symbol) {
       const auto& name =
           std::static_pointer_cast<SymbolDatum>(value.base)->value;
-      if (name == "...") throw Fatal_Error("Unexpected ellipsis");
+      if (name == "...")
+        throw Invalid_Rule("Misplaced ellipsis in syntax-rules template");
       const auto found = captures.find(name);
       if (found != captures.end()) {
         const CapturedValue* selected = nullptr;
@@ -350,9 +351,20 @@ namespace {
     return make_list(expanded, tail);
   }
 
-  void validate_pattern(const Datum& pattern) {
-    if (is_symbol(pattern, "..."))
-      throw Invalid_Rule("Misplaced ellipsis in syntax-rules pattern");
+  void validate_pattern(const Datum& pattern, const SyntaxRules& syntax,
+                        std::unordered_set<std::string>& seen_vars) {
+    if (pattern.getType() == Datum_Type::D_Symbol) {
+      const auto& name =
+          std::static_pointer_cast<SymbolDatum>(pattern.base)->value;
+      if (name == "...")
+        throw Invalid_Rule("Misplaced ellipsis in syntax-rules pattern");
+      if (name != "_" && name != syntax.name && !syntax.literals.contains(name)) {
+        if (!seen_vars.insert(name).second)
+          throw Invalid_Rule(
+              "Duplicate pattern variable in syntax-rules pattern: " + name);
+      }
+      return;
+    }
     if (pattern.getType() != Datum_Type::D_Pair) return;
     const auto parts = split_list(pattern);
     size_t ellipsis_count = 0;
@@ -362,10 +374,11 @@ namespace {
           throw Invalid_Rule(
               "Invalid ellipsis placement in syntax-rules pattern");
       } else {
-        validate_pattern(parts.elements[i]);
+        validate_pattern(parts.elements[i], syntax, seen_vars);
       }
     }
-    if (parts.tail.getType() != Datum_Type::D_NIL) validate_pattern(parts.tail);
+    if (parts.tail.getType() != Datum_Type::D_NIL)
+      validate_pattern(parts.tail, syntax, seen_vars);
   }
   /**
    * @brief Parses a syntax-rules specification and adds it to the macros map.
@@ -399,7 +412,8 @@ namespace {
           clause.elements.size() != 2)
         throw Expander_Error(
             "Each syntax-rules clause must contain a pattern and template");
-      validate_pattern(clause.elements[0]);
+      std::unordered_set<std::string> seen_vars;
+      validate_pattern(clause.elements[0], syntax, seen_vars);
       syntax.rules.push_back({clause.elements[0], clause.elements[1]});
     }
     macros.insert_or_assign(syntax.name, std::move(syntax));
