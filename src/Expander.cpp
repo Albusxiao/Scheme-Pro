@@ -228,7 +228,9 @@ namespace {
 
     if (pattern.getType() != Datum_Type::D_Pair)
       return datum_equal(pattern, input);
-    if (input.getType() != Datum_Type::D_Pair) return false;
+    if (input.getType() != Datum_Type::D_Pair &&
+        input.getType() != Datum_Type::D_NIL)
+      return false;
     return match_sequence(split_list(pattern), split_list(input), syntax,
                           captures, path);
   }

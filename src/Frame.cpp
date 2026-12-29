@@ -7,16 +7,6 @@
 
 namespace Frame {
   using namespace Datum_Utility;
-  namespace {
-    int depth_to_root(const CompileEnv* environment) {
-      int depth = 0;
-      while (environment->parent) {
-        environment = environment->parent;
-        ++depth;
-      }
-      return depth;
-    }
-  }  // namespace
 
   CompileEnv::CompileEnv() : parent(nullptr) {}
 
@@ -27,19 +17,20 @@ namespace Frame {
   std::pair<int, int> CompileEnv::resolve(const std::string& name) const {
     int depth = 0;
     const CompileEnv* environment = this;
+    const CompileEnv* root = this;
+    int root_depth = 0;
     while (environment) {
       const auto found = std::find(environment->local_vars.begin(),
                                    environment->local_vars.end(), name);
       if (found != environment->local_vars.end())
         return {depth,
                 static_cast<int>(found - environment->local_vars.begin())};
+      root = environment;
+      root_depth = depth;
       environment = environment->parent;
       ++depth;
     }
 
-    const int root_depth = depth_to_root(this);
-    const CompileEnv* root = this;
-    while (root->parent) root = root->parent;
     const auto alias = root->introduced_aliases.find(name);
     if (alias != root->introduced_aliases.end()) {
       const auto found = std::find(root->local_vars.begin(),
