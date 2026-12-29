@@ -69,12 +69,12 @@ target_link_libraries(example_app PRIVATE example_lib)
 命令解析：
 - `cmake_minimum_required` 声明需要的最低 CMake 版本，建议作为固有命令第一条写；
 - `project` 声明项目名及使用 C++(所有的C++在CMake里都应写为CXX)，建议作为固有命令第二条写。
-- `set` 设置环境变量，如果没有则会创建。。
+- `set` 设置环境变量，如果没有则会创建。
 - `add_library(目标名 源文件...)` 创建库，`add_executable(目标名 源文件...)` 创建程序。源文件路径相对于当前 `CMakeLists.txt`；头文件通常通过 `#include` 使用，不必作为编译单元逐个列出。
 - `target_include_directories(目标名 PUBLIC 路径...)` 指定查找头文件的目录。`PUBLIC` 表示该目标及使用它的目标都继承此目录；`PRIVATE` 只供该目标自身使用。它不会自动把 `.cpp` 加入构建；而`INTERFACE` 只供使用它的目标使用，自己不使用。`target_include_directories` 只影响编译器查找头文件的路径，不会影响链接器查找库文件的路径。
 - `target_link_libraries(使用者 PRIVATE 库)` 将库链接(link)到使用者；如果一个库的公开接口也依赖另一库，可以用 `PUBLIC` 将依赖传递给使用者。链接关系不能代替列出各目标自身的源文件。
 
-示例中 `example_app` 链接 `example_lib`，因此既能使用库的实现，也能继承库公开的头文件目录。`PRIVATE` / `PUBLIC` 描述的是目标的使用范围，与C++类成员的访问权限。更多语法可查 [CMake 官方教程](https://cmake.org/cmake/help/latest/guide/tutorial/index.html)。
+示例中 `example_app` 链接 `example_lib`，因此既能使用库的实现，也能继承库公开的头文件目录。`PRIVATE` / `PUBLIC` 描述的是目标的使用范围，与 C++ 类成员的访问权限不同。更多语法可查 [CMake 官方教程](https://cmake.org/cmake/help/latest/guide/tutorial/index.html)。
 
 ### 本项目的目标与依赖
 
@@ -118,7 +118,7 @@ cmake --build build
 - 读取空表、嵌套表和点对。例如 `(a b)` 是以空表结尾的列表，`(a . b)` 是一个 Pair
 - 将 `'x` 读为 `(quote x)`；
 
-具体字符、数字和列表规则见 [OurScheme：Reader](OurScheme.md#subtask-1--reader从字符得到-datum)。自行检查嵌套结构、多 datum 输入以及不完整和非法输入。Datum 的类型和构造函数见 `Datum.h`，可以用 `Datum_Utility` 中的辅助函数wirte创建和检查 Datum。
+具体字符、数字和列表规则见 [OurScheme：Reader](OurScheme.md#subtask-1--reader从字符得到-datum)。自行检查嵌套结构、多 datum 输入以及不完整和非法输入。Datum 的类型和构造函数见 `Datum.h`，可以用 `Datum_Utility` 中的辅助函数 `write` 创建和检查 Datum。
 
 **C++ implementation hints：**
 
