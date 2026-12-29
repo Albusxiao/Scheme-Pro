@@ -20,7 +20,6 @@ namespace Evaluator {
   struct TailCall {
     Datum_Utility::Datum procedure;
     std::vector<Datum_Utility::Datum> arguments;
-    std::shared_ptr<Frame::Env> environment;
   };
 
   class EvalResult {
@@ -30,16 +29,15 @@ namespace Evaluator {
     EvalResult(Datum_Utility::Datum);
     EvalResult(TailCall);
     static EvalResult tail_call(Datum_Utility::Datum,
-                                std::vector<Datum_Utility::Datum>,
-                                std::shared_ptr<Frame::Env>);
+                                std::vector<Datum_Utility::Datum>);
   };
 
   class ProcedureDatum : public Datum_Utility::DatumBase {
    public:
     explicit ProcedureDatum(Datum_Utility::Datum_Type);
     void write(std::ostream&) const override;
-    virtual EvalResult apply(const std::vector<Datum_Utility::Datum>&,
-                             Frame::Env&) const = 0;
+    virtual EvalResult apply(
+        const std::vector<Datum_Utility::Datum>&) const = 0;
   };
 
   class PrimitiveProcedure : public ProcedureDatum {
@@ -52,8 +50,7 @@ namespace Evaluator {
     PrimitiveProcedure(std::string,
                        std::function<Datum_Utility::Datum(
                            const std::vector<Datum_Utility::Datum>&)>);
-    EvalResult apply(const std::vector<Datum_Utility::Datum>&,
-                     Frame::Env&) const override;
+    EvalResult apply(const std::vector<Datum_Utility::Datum>&) const override;
   };
 
   class ClosureProcedure : public ProcedureDatum {
@@ -65,14 +62,12 @@ namespace Evaluator {
    public:
     ClosureProcedure(std::vector<std::string>, std::optional<std::string>,
                      std::vector<AST::ASTNode>, std::shared_ptr<Frame::Env>);
-    EvalResult apply(const std::vector<Datum_Utility::Datum>&,
-                     Frame::Env&) const override;
+    EvalResult apply(const std::vector<Datum_Utility::Datum>&) const override;
   };
   Datum_Utility::Datum evaluate(const AST::ASTNodeBase&, Frame::Env&,
                                 bool tail_position = false);
   Datum_Utility::Datum apply(const Datum_Utility::Datum&,
-                             const std::vector<Datum_Utility::Datum>&,
-                             Frame::Env&);
+                             const std::vector<Datum_Utility::Datum>&);
   std::shared_ptr<Frame::Env> make_global_environment(Frame::CompileEnv&);
 }  // namespace Evaluator
 

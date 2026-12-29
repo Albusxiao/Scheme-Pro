@@ -106,7 +106,24 @@ namespace SchemeException {
   class Unexpected_Type : public Evaluator_Error {
     using Evaluator_Error::Evaluator_Error;
   };
-
+  /**
+   * @brief Represents a division by zero error while evaluating.
+   */
+  class Division_By_Zero : public Evaluator_Error {
+    using Evaluator_Error::Evaluator_Error;
+  };
+  /**
+   * @brief Represents a number overflow error while evaluating.
+   */
+  class Calculate_Overflow : public Evaluator_Error {
+    using Evaluator_Error::Evaluator_Error;
+  };
+  /**
+   * @brief Represents an argument arity error in the evaluator
+   */
+  class Arity_Error : public Evaluator_Error {
+    using Evaluator_Error::Evaluator_Error;
+  };
   /**
    * @brief Basic exception class in Expander
    */

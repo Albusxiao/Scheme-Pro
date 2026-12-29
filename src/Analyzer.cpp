@@ -171,9 +171,9 @@ namespace AST {
     for (const auto& argument : arguments)
       values.push_back(Evaluator::evaluate(*argument, env));
     if (tail_position)
-      return Evaluator::EvalResult::tail_call(
-          std::move(procedure), std::move(values), env.shared_from_this());
-    return Evaluator::apply(procedure, values, env);
+      return Evaluator::EvalResult::tail_call(std::move(procedure),
+                                              std::move(values));
+    return Evaluator::apply(procedure, values);
   }
 
   LambdaNode::LambdaNode(std::vector<std::string> parameters,

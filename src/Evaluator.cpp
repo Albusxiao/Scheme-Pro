@@ -7,17 +7,30 @@
 #include <utility>
 
 #include "Analyzer.h"
+#include "Datum.h"
 #include "Exception.h"
 
 namespace {
   using namespace Datum_Utility;
-  using SchemeException::Evaluator_Error;
+  using namespace SchemeException;
 
+  /**
+   * Represents a rational number with a numerator and denominator.
+   *
+   * The numerator and denominator are stored as 64-bit integers.
+   * The denominator is always positive, and the fraction is kept in reduced
+   * form.
+   */
   struct Rational {
     std::int64_t numerator;
     std::int64_t denominator;
   };
-
+  /**
+   * Downwards converts a number into a Rational struct.
+   *
+   * Throws an Evaluator_Error if the Datum is not an integer or rational
+   * number.
+   */
   Rational number_value(const Datum& value) {
     if (value.getType() == Datum_Type::D_Integer)
       return {std::static_pointer_cast<IntegerDatum>(value.base)->value, 1};
@@ -26,11 +39,17 @@ namespace {
           std::static_pointer_cast<RationalNumberDatum>(value.base)->value;
       return {number.first, number.second};
     }
-    throw Evaluator_Error("Expected a number");
+    throw Unexpected_Type("Expected a number");
   }
 
+  /**
+   * @brief Creates a Datum representing a number from a Rational struct.
+   * Throws Division_By_Zero if the denominator is zero.
+   * Throws Calculate_Overflow if the result is out of range.
+   *
+   */
   Datum make_number(Rational value) {
-    if (value.denominator == 0) throw Evaluator_Error("Division by zero");
+    if (value.denominator == 0) throw Division_By_Zero("Division by zero");
     if (value.denominator < 0) {
       value.numerator = -value.numerator;
       value.denominator = -value.denominator;
@@ -40,26 +59,32 @@ namespace {
     value.denominator /= divisor;
     if (value.denominator == 1) {
       if (value.numerator < INT32_MIN || value.numerator > INT32_MAX)
-        throw Evaluator_Error("Integer result is out of range");
+        throw Calculate_Overflow("Integer result is out of range");
       return {new IntegerDatum(static_cast<int>(value.numerator))};
     }
     if (value.numerator < INT32_MIN || value.numerator > INT32_MAX ||
         value.denominator > INT32_MAX)
-      throw Evaluator_Error("Rational result is out of range");
+      throw Calculate_Overflow("Rational result is out of range");
     return {new RationalNumberDatum({static_cast<int>(value.numerator),
                                      static_cast<int>(value.denominator)})};
   }
-
+  /**
+   * @brief Checks if the number of arguments is within the specified range.
+   *
+   * Throws an Evaluator_Error if the number of arguments is not within the
+   * range.
+   */
   void require_arity(const std::string& name, const std::vector<Datum>& args,
                      size_t minimum, size_t maximum) {
     if (args.size() < minimum || args.size() > maximum)
-      throw Evaluator_Error(name + ": wrong number of arguments");
+      throw Arity_Error(name + ": wrong number of arguments");
   }
 
   Datum make_list(const std::vector<Datum>& values) {
     Datum result(NilAccessor::nil_datum());
     for (auto value : values | std::ranges::views::reverse)
-      result = Datum(new PairDatum({value, result}));
+      result = Datum(std::make_shared<PairDatum>(
+          std::pair<Datum, Datum>{std::move(value), std::move(result)}));
     return result;
   }
 
@@ -138,10 +163,10 @@ namespace {
       auto call = std::get<Evaluator::TailCall>(std::move(result.result));
       if (call.procedure.getType() != Datum_Type::D_Primitive &&
           call.procedure.getType() != Datum_Type::D_Closure)
-        throw Evaluator_Error("Attempted to call a non-procedure");
+        throw Unexpected_Type("Attempted to call a non-procedure");
       const auto callable = std::static_pointer_cast<Evaluator::ProcedureDatum>(
           call.procedure.base);
-      result = callable->apply(call.arguments, *call.environment);
+      result = callable->apply(call.arguments);
     }
     return std::get<Datum>(std::move(result.result));
   }
@@ -154,10 +179,8 @@ namespace Evaluator {
   EvalResult::EvalResult(Datum value) : result(std::move(value)) {}
   EvalResult::EvalResult(TailCall call) : result(std::move(call)) {}
   EvalResult EvalResult::tail_call(Datum procedure,
-                                   std::vector<Datum> arguments,
-                                   std::shared_ptr<Env> environment) {
-    return TailCall{std::move(procedure), std::move(arguments),
-                    std::move(environment)};
+                                   std::vector<Datum> arguments) {
+    return TailCall{std::move(procedure), std::move(arguments)};
   }
   ProcedureDatum::ProcedureDatum(Datum_Type type) : DatumBase(type) {}
 
@@ -170,8 +193,8 @@ namespace Evaluator {
         name(std::move(name)),
         function(std::move(function)) {}
 
-  EvalResult PrimitiveProcedure::apply(const std::vector<Datum>& arguments,
-                                       Env&) const {
+  EvalResult PrimitiveProcedure::apply(
+      const std::vector<Datum>& arguments ) const {
     return function(arguments);
   }
   ClosureProcedure::ClosureProcedure(std::vector<std::string> parameters,
@@ -184,12 +207,10 @@ namespace Evaluator {
         body(std::move(body)),
         captured_environment(std::move(captured_environment)) {}
 
-  EvalResult ClosureProcedure::apply(const std::vector<Datum>& arguments,
-                                     Env&) const {
+  EvalResult ClosureProcedure::apply(const std::vector<Datum>& arguments) const {
     if ((!rest_parameter && arguments.size() != parameters.size()) ||
         (rest_parameter && arguments.size() < parameters.size()))
-      throw Evaluator_Error(
-          "Procedure called with the wrong number of arguments");
+      throw Arity_Error("Procedure called with the wrong number of arguments");
 
     auto call_environment = std::make_shared<Env>(captured_environment);
     for (size_t i = 0; i < parameters.size(); ++i)
@@ -211,18 +232,17 @@ namespace Evaluator {
     return run(expression.eval(environment, tail_position));
   }
 
-  Datum apply(const Datum& procedure, const std::vector<Datum>& arguments,
-              Env& env) {
+  Datum apply(const Datum& procedure, const std::vector<Datum>& arguments
+      ) {
     if (procedure.getType() != Datum_Type::D_Primitive &&
         procedure.getType() != Datum_Type::D_Closure)
-      throw Evaluator_Error("Attempted to call a non-procedure");
+      throw Unexpected_Type("Attempted to call a non-procedure");
     const auto callable =
         std::static_pointer_cast<ProcedureDatum>(procedure.base);
-    return run(callable->apply(arguments, env));
+    return run(callable->apply(arguments));
   }
 
-  std::shared_ptr<Env> make_global_environment(
-      CompileEnv& compile_env) {
+  std::shared_ptr<Env> make_global_environment(CompileEnv& compile_env) {
     auto environment = std::make_shared<Env>();
     auto define =
         [&compile_env, &environment](
