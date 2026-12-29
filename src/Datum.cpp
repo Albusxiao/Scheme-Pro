@@ -48,12 +48,10 @@ namespace Datum_Utility {
     value.first.base->write(out);
     Datum current = value.second;
     while (current.base->getType() == Datum_Type::D_Pair) {
+      out << " ";
       auto listDatum = std::static_pointer_cast<PairDatum>(current.base);
       listDatum->value.first.base->write(out);
       current = listDatum->value.second;
-      if (current.base->getType() == Datum_Type::D_Pair) {
-        out << " ";
-      }
     }
     if (current.base->getType() != Datum_Type::D_NIL) {
       out << " . ";

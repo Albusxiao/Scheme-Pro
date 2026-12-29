@@ -4,6 +4,7 @@
 #include <iostream>
 #include <numeric>
 #include <ranges>
+#include <span>
 #include <utility>
 
 #include "Analyzer.h"
@@ -54,7 +55,7 @@ namespace {
       throw Arity_Error(name + ": wrong number of arguments");
   }
 
-  Datum make_list(const std::vector<Datum>& values) {
+  Datum make_list(std::span<const Datum> values) {
     Datum result(NilAccessor::nil_datum());
     for (auto value : values | std::ranges::views::reverse)
       result = Datum(std::make_shared<PairDatum>(
@@ -238,10 +239,8 @@ namespace Evaluator {
     for (size_t i = 0; i < parameters.size(); ++i)
       call_environment->add(arguments[i]);
     if (rest_parameter) {
-      std::vector<Datum> rest(
-          arguments.begin() + static_cast<std::ptrdiff_t>(parameters.size()),
-          arguments.end());
-      call_environment->add(make_list(rest));
+      call_environment->add(make_list(
+          std::span<const Datum>(arguments).subspan(parameters.size())));
     }
 
     for (size_t i = 0; i + 1 < body.size(); ++i)
