@@ -36,7 +36,6 @@ namespace Datum_Utility {
   class Datum {
    public:
     std::shared_ptr<DatumBase> base;
-    Datum(DatumBase*);
     explicit Datum(std::shared_ptr<DatumBase>);
     DatumBase* operator->();
     DatumBase& operator*();
@@ -87,5 +86,9 @@ namespace Datum_Utility {
       return the_nil;
     }
   };
+  template <typename T, typename... Args>
+  Datum make_datum(Args&&... args) {
+    return Datum(std::make_shared<T>(std::forward<Args>(args)...));
+  }
 }  // namespace Datum_Utility
 #endif  // SCHEME_PRO_DATUM_H
