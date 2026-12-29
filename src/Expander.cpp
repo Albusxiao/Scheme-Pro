@@ -41,7 +41,8 @@ namespace {
   Datum make_list(const std::vector<Datum>& elements,
                   Datum tail = Datum(NilAccessor::nil_datum())) {
     for (auto item = elements.rbegin(); item != elements.rend(); ++item)
-      tail = Datum(new PairDatum({*item, tail}));
+      tail = make_datum<PairDatum>(
+          std::pair<Datum, Datum>{*item, std::move(tail)});
     return tail;
   }
 
@@ -56,7 +57,9 @@ namespace {
     return std::static_pointer_cast<SymbolDatum>(value.base)->value;
   }
 
-  Datum make_symbol(const std::string& name) { return {new SymbolDatum(name)}; }
+  Datum make_symbol(const std::string& name) {
+    return make_datum<SymbolDatum>(name);
+  }
 
   Datum read_one(const std::string& source) {
     std::istringstream input(source);

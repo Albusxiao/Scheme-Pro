@@ -129,7 +129,7 @@ namespace {
 
   Datum primitive(const std::string& name,
                   std::function<Datum(const std::vector<Datum>&)> function) {
-    return {new Evaluator::PrimitiveProcedure(name, std::move(function))};
+    return make_datum<Evaluator::PrimitiveProcedure>(name, std::move(function));
   }
 
   Datum run(Evaluator::EvalResult result) {
@@ -181,13 +181,14 @@ namespace {
     if (value.denominator == 1) {
       if (value.numerator < INT32_MIN || value.numerator > INT32_MAX)
         throw Calculate_Overflow("Integer result is out of range");
-      return {new IntegerDatum(static_cast<int>(value.numerator))};
+      return make_datum<IntegerDatum>(static_cast<int>(value.numerator));
     }
     if (value.numerator < INT32_MIN || value.numerator > INT32_MAX ||
         value.denominator > INT32_MAX)
       throw Calculate_Overflow("Rational result is out of range");
-    return {new RationalNumberDatum({static_cast<int>(value.numerator),
-                                     static_cast<int>(value.denominator)})};
+    return make_datum<RationalNumberDatum>(
+        std::pair<int, int>{static_cast<int>(value.numerator),
+                            static_cast<int>(value.denominator)});
   }
 
 }  // namespace
@@ -296,8 +297,8 @@ namespace Evaluator {
         result.numerator = -result.numerator;
       else
         for (size_t i = 1; i < args.size(); ++i) {
-          auto v = number_value(args[i]); 
-          v.numerator = -v.numerator; 
+          auto v = number_value(args[i]);
+          v.numerator = -v.numerator;
           result = add_rational(result, v);
         }
       return make_number(result);
@@ -309,9 +310,10 @@ namespace Evaluator {
         std::swap(result.numerator, result.denominator);
       else
         for (size_t i = 1; i < args.size(); ++i) {
-           const auto value = number_value(args[i]);
-          if (value.numerator == 0) throw Division_By_Zero("Division by zero"); 
-          result = mul_rational(result, reduce({value.denominator, value.numerator}));
+          const auto value = number_value(args[i]);
+          if (value.numerator == 0) throw Division_By_Zero("Division by zero");
+          result = mul_rational(result,
+                                reduce({value.denominator, value.numerator}));
         }
       return make_number(result);
     });
@@ -329,9 +331,9 @@ namespace Evaluator {
                            : operation == ">"  ? a > b
                            : operation == "<=" ? a <= b
                                                : a >= b;
-        if (!valid) return Datum(new BooleanDatum(false));
+        if (!valid) return make_datum<BooleanDatum>(false);
       }
-      return Datum(new BooleanDatum(true));
+      return make_datum<BooleanDatum>(true);
     };
     define("=", [compare](const std::vector<Datum>& args) {
       return compare(args, "=");
@@ -351,18 +353,18 @@ namespace Evaluator {
 
     define("cons", [](const std::vector<Datum>& args) {
       require_arity("cons", args, 2, 2);
-      return Datum(new PairDatum({args[0], args[1]}));
+      return make_datum<PairDatum>(std::pair<Datum, Datum>{args[0], args[1]});
     });
     define("car", [](const std::vector<Datum>& args) {
       require_arity("car", args, 1, 1);
       if (args[0].getType() != Datum_Type::D_Pair)
-        throw Evaluator_Error("car expects a pair");
+        throw Unexpected_Type("car expects a pair");
       return std::static_pointer_cast<PairDatum>(args[0].base)->value.first;
     });
     define("cdr", [](const std::vector<Datum>& args) {
       require_arity("cdr", args, 1, 1);
       if (args[0].getType() != Datum_Type::D_Pair)
-        throw Evaluator_Error("cdr expects a pair");
+        throw Unexpected_Type("cdr expects a pair");
       return std::static_pointer_cast<PairDatum>(args[0].base)->value.second;
     });
     define("list",
@@ -370,45 +372,46 @@ namespace Evaluator {
 
     define("pair?", [](const std::vector<Datum>& args) {
       require_arity("pair?", args, 1, 1);
-      return Datum(new BooleanDatum(args[0].getType() == Datum_Type::D_Pair));
+      return make_datum<BooleanDatum>(args[0].getType() == Datum_Type::D_Pair);
     });
     define("null?", [](const std::vector<Datum>& args) {
       require_arity("null?", args, 1, 1);
-      return Datum(new BooleanDatum(args[0].getType() == Datum_Type::D_NIL));
+      return make_datum<BooleanDatum>(args[0].getType() == Datum_Type::D_NIL);
     });
     define("list?", [](const std::vector<Datum>& args) {
       require_arity("list?", args, 1, 1);
-      return Datum(new BooleanDatum(is_proper_list(args[0])));
+      return make_datum<BooleanDatum>(is_proper_list(args[0]));
     });
     define("not", [](const std::vector<Datum>& args) {
       require_arity("not", args, 1, 1);
       const bool false_value =
           args[0].getType() == Datum_Type::D_Boolean &&
           !std::static_pointer_cast<BooleanDatum>(args[0].base)->value;
-      return Datum(new BooleanDatum(false_value));
+      return make_datum<BooleanDatum>(false_value);
     });
     define("boolean?", [](const std::vector<Datum>& args) {
       require_arity("boolean?", args, 1, 1);
-      return Datum(
-          new BooleanDatum(args[0].getType() == Datum_Type::D_Boolean));
+      return make_datum<BooleanDatum>(args[0].getType() ==
+                                      Datum_Type::D_Boolean);
     });
     define("number?", [](const std::vector<Datum>& args) {
       require_arity("number?", args, 1, 1);
       const auto type = args[0].getType();
-      return Datum(new BooleanDatum(type == Datum_Type::D_Integer ||
-                                    type == Datum_Type::D_Rational));
+      return make_datum<BooleanDatum>(type == Datum_Type::D_Integer ||
+                                      type == Datum_Type::D_Rational);
     });
     define("symbol?", [](const std::vector<Datum>& args) {
       require_arity("symbol?", args, 1, 1);
-      return Datum(new BooleanDatum(args[0].getType() == Datum_Type::D_Symbol));
+      return make_datum<BooleanDatum>(args[0].getType() ==
+                                      Datum_Type::D_Symbol);
     });
     define("eq?", [](const std::vector<Datum>& args) {
       require_arity("eq?", args, 2, 2);
-      return Datum(new BooleanDatum(eq(args[0], args[1])));
+      return make_datum<BooleanDatum>(eq(args[0], args[1]));
     });
     define("equal?", [](const std::vector<Datum>& args) {
       require_arity("equal?", args, 2, 2);
-      return Datum(new BooleanDatum(equal(args[0], args[1])));
+      return make_datum<BooleanDatum>(equal(args[0], args[1]));
     });
     define("display", [](const std::vector<Datum>& args) {
       require_arity("display", args, 1, 1);
@@ -416,17 +419,17 @@ namespace Evaluator {
         std::cout << std::static_pointer_cast<StringDatum>(args[0].base)->value;
       else
         args[0].base->write(std::cout);
-      return Datum(new VoidDatum());
+      return make_datum<VoidDatum>();
     });
     define("write", [](const std::vector<Datum>& args) {
       require_arity("write", args, 1, 1);
       args[0].base->write(std::cout);
-      return Datum(new VoidDatum());
+      return make_datum<VoidDatum>();
     });
     define("newline", [](const std::vector<Datum>& args) {
       require_arity("newline", args, 0, 0);
       std::cout << '\n';
-      return Datum(new VoidDatum());
+      return make_datum<VoidDatum>();
     });
     return environment;
   }
