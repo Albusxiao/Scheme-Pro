@@ -77,12 +77,7 @@ namespace Datum_Utility {
 
   struct NilAccessor {
     static const Datum& nil_datum() {
-      static const Datum the_nil = [] {
-        static const NilDatum the_obj;
-        return Datum(std::shared_ptr<DatumBase>(
-            const_cast<DatumBase*>(static_cast<const DatumBase*>(&the_obj)),
-            [](DatumBase*) {}));
-      }();
+      static const Datum the_nil(std::shared_ptr<DatumBase>(new NilDatum()));
       return the_nil;
     }
   };
