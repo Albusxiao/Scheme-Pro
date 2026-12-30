@@ -1,0 +1,8 @@
+(define acc 0)
+(letrec ((even-step (lambda (n)
+                      (set! acc (+ acc n))
+                      (if (= n 0) acc (odd-step (- n 1)))))
+         (odd-step  (lambda (n)
+                      (set! acc (- acc n))
+                      (if (= n 0) acc (even-step (- n 1))))))
+  (even-step 5))
